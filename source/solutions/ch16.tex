@@ -1,0 +1,19 @@
+\begin{solution}{ex:16.1}
+A tactic is an ordinary term in AnTT that constructs a proof from the expected type and the names in scope. There is no tactic script and no mutable goal state; the tactics called \texttt{omega}, \texttt{grind}, \texttt{rw} and \texttt{simp} are terms, and the kernel checks the term they produce.
+\end{solution}
+
+\begin{solution}{ex:16.2}
+It has to be a \texttt{pub} lemma, and it has to stand above the line that defines the default tactic (or the rule set that contains it) in the proof library. A lemma below the line, or a private one, does not count for the tactic.
+\end{solution}
+
+\begin{solution}{ex:16.3}
+It adds a goal named \texttt{prove}, which the body's later goals may use as \texttt{known.prove}. It never runs and is not part of the function's contract, so a caller cannot see it; a fact a caller needs belongs in an \texttt{ensures} clause or in a type's invariant.
+\end{solution}
+
+\begin{solution}{ex:16.4}
+\texttt{omega} for the goal about two natural numbers and bounds, because it decides linear arithmetic over native numbers. \texttt{grind\_qf} under an unfolding for the goal that branches on a comparison, because it handles code that branches on booleans. \texttt{cc} for the two lists constructed the same way, because it closes equalities from constructors that are apart or injective.
+\end{solution}
+
+\begin{solution}{ex:16.5}
+It is a pattern name that binds a variable instead of matching a constructor, so the case matches everything and the clause says less than it appears to; the checker accepts it. A reviewer catches it by reading the clause with the constructor names of the type in mind, by asking whether every case is named, and by the rule that a clause's binders should be meant as constants only when written as constants.
+\end{solution}

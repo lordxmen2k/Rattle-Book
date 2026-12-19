@@ -1,0 +1,85 @@
+\chapter{Setting the Partner Up}
+\label{ch:23}
+\chapterlead{Before a model can write a proof, the machine has to be able to check one. This chapter gives the requirements the repository asks for, the three stages of the bootstrap, the tests and their cost, and the community tools that shorten the first day.}
+
+\section{The machine the repository asks for}
+
+The language's own document is explicit about the machine, and a reader should take the requirements as part of the book's honesty about cost \sref{Rattle: the language folder}{Rattle, language README}. To get started you need x86-64 Linux with a vector instruction set called AVX2, 16 GiB of memory, about 10 GB of disk, network access, a C compiler and the Bazel build tool installed under the name the repository's commands expect. Building the compiler from source takes four to six hours and also needs a Rust toolchain installer and 32 GiB of memory. The document then gives the first two commands to run from the language folder: one proves and runs a program that copies its input, and the other runs a crate's test functions.
+
+The requirements are the reason the book's chapters on setting up are about patience as much as about software. A fast machine with many cores compiles the logic and the standard library in about five minutes, but only after the bootstrap has produced a compiler. The bootstrap is the long pole, and the document says what it does in one paragraph and what a healthy run looks like in another: a healthy run can be silent for an hour, and it prints a harmless note that some functions are not compiled.
+
+\begin{definition}[Bootstrap]\label{def:23-bootstrap}
+The \textbf{bootstrap}\idx{bootstrap} is the process that produces a Rattle compiler from source using something that is not yet a Rattle compiler. It has three stages: a build of the proof assistant with a Rust toolchain, a first compiler written in the proof language that compiles the real compiler's source, and a self-hosting stage in which the compiler rebuilds itself and the final two builds must match byte for byte.
+\end{definition}
+
+\section{The three stages}
+
+The language folder's overview explains why a bootstrap is needed at all: the compiler is written in Rattle, so something else has to compile it first, and that something is the proof assistant, which means the whole toolchain can be built from source without a prebuilt Rattle binary.
+
+The first stage builds the proof assistant with the usual Rust tools, and the assistant can run programs as well as check proofs; the document's honest note is that the stage currently trusts the production implementation of the assistant in Rust. The second stage uses the assistant to run a small Rattle compiler that is itself written in the proof language, with a reference front end and a simple, verified backend, and this small compiler compiles the real compiler's source into an executable. The third stage lets the real compiler rebuild itself several times, ending with two optimised builds that must match byte for byte.
+
+The document adds two facts a reader should keep. The final executable is not verified, since it statically links the proof assistant and is built without checking proofs. And to avoid trusting that executable to check its own backend, the repository rechecks the backend's proofs with the assistant alone; the bootstrap's document describes each stage and what is trusted in it. A reader who has followed Part I can see the shape of the argument: the bootstrap is the trusted base's birth story, and the document names each part that is trusted rather than hiding the trust in a diagram.
+
+\section{Building from source}
+
+The language folder's section on building from source is the one a reader follows with a terminal open, and the listing is its core.
+
+\rattlelisting{build-from-source}
+
+The section lists the requirements that the quick-start did not: the Rust toolchain installer, network access, a Bash of version 4.4 or later, GNU command-line tools of version 8.31 or later, and the x86 model in the sibling folder of the repository. The two commands are the target installation for the musl C library in the proof assistant's folder, and the bootstrap script at the root of the language folder. The script builds the assistant with Cargo, uses the assistant to build the first compiler, and then rebuilds the compiler with itself four times, checking that the last two builds match byte for byte. The result is the compiler executable in the build folder. The paragraph ends with the advice a reader will need: after editing the compiler or the logic, the same script with the built compiler as its argument rebuilds from the existing compiler in about 45 minutes.
+
+The numbers are worth comparing. A full bootstrap is four to six hours. An incremental rebuild of the compiler is about 45 minutes. The first build of the logic and the standard library is about five minutes on twelve cores. A reader who plans to change the language's logic should plan around the 45 minutes, and a reader who changes only a program should plan around seconds: the first change of a proof does not rebuild the compiler, only the crate.
+
+\section{Testing, and building without proofs}
+
+The tests section of the document is where the repository is at its most careful about cost and risk. The tests run unverified programs, so the advice is to run them in a sandbox; they take about 90 and 45 minutes on twelve cores, with 32 GiB of memory and 100 GB of disk. The two commands run the tests with proofs off, and run the compiler's own proofs and verdicts. The document then repeats the caveat: the compiler executable checks these proofs itself, and it is not verified since it links the proof assistant and musl; the backend's proofs can be rechecked with the assistant alone.
+
+There is also a route for a reader who wants to run a program without waiting for a proof, and the language folder documents it as building without proofs. The command with the unproved flag skips all proofs and is the fastest way to iterate, and the document's warning is the one the book has repeated: Rattle makes no guarantees for these builds, and even safe code can corrupt memory. The example shows the three steps: build the library's code-generation outputs, run the compiler with the flag on a named crate, and run the resulting binary. This is the route a reader takes to explore the language before committing to a proof, and it is a route that proves nothing.
+
+\begin{example}[The first command]\label{exm:23-first}
+After a successful bootstrap, a reader runs the command that proves and runs the program that copies its input. The build proves the program's contract and produces an executable; the run copies the reader's line to the output. The reader has now seen the whole pipeline work once: a source file, a contract, a proof, a verdict, a binary and a result. Everything in Parts IV and V is a longer version of that one line.
+\end{example}
+
+\section{The wall, and the community's answers}
+
+The bootstrap's cost is the single most discussed obstacle to using the release, and the repository's issue tracker contains the question in its plainest form: will the official compiler binaries support reproducible builds, and could there be prebuilt binaries for people who cannot spend four hours? \sref{Will official rattlec binaries support reproducible builds? Just trying to set expectations}{anthropics/rattle issue 13}. The issue is a request and its answers are the repository's position: the compiler is built from source, the build is long, and the release is a research preview that is not maintained.
+
+Several community projects exist to shorten the first day, and the book's ledger lists them because a reader will meet them when searching. The first is a project that provides prebuilt binaries, an installer and a container image for the language, built from the same commit \sref{rattleup: prebuilt binaries, an installer and a Docker image for Rattle}{mikamika06/rattleup}. The second is a tested container\idx{container} recipe for bootstrapping the compiler \sref{rattle-workshop: a tested container recipe for bootstrapping the compiler}{pete-builds/rattle-workshop}. The third is a readiness check\idx{readiness check} that answers whether a given machine can run the bootstrap \sref{rattle-doctor: can your machine run Anthropic's Rattle?}{Zdgsd/rattle-doctor}. And the fourth is a curated list of resources, guides and tools that appeared in the release's first days \sref{Awesome Rattle: a curated list of resources, guides, and tools}{lahavi/awesome-rattle}.
+
+A reader should use these with the book's rule for all third-party artefacts: they are not the repository, they are not maintained by the authors, and a binary built by someone else is a claim about what they built. The safe use of a prebuilt binary is to check its commit against the repository's pinned commit and to prefer a recipe that builds from source over a binary that was built somewhere else. The container recipe is the more conservative of the two kinds of help, because a reader can read the recipe and run the build inside it. The readiness check is the least risky of all, since it only reports whether the machine has what the bootstrap needs.
+
+\section{The layout of the toolchain}
+
+The language folder's layout table is the map a reader needs after the build succeeds, because the folders are where the documents and the proofs live \sref{Rattle: the language folder}{Rattle, language README}. The compiler folder holds the compiler, written as ordinary Rattle crates. The library folder holds the core library, the allocation library, the standard library and the allocators, with their proofs. The logic folder holds the semantics of the intermediate representation and the program logic, as proof-language libraries. The bootstrap and reference folders hold the backend and the front end that are written in the proof language and used to bootstrap the compiler. The examples folder holds the large verified programs of Chapter~\ref{ch:21}. The tests folder holds the compiler's tests and the smaller verified programs. The docs folder holds the guide, the threat model and the references for macros and by-hand proofs. The tools folder holds the formatter, a tracer and the other utilities. The build rules and the proof assistant's libraries sit in their own folders, and the third-party folder holds the ported code and the notices. Each crate keeps its specification in a specification folder and its proofs in a proof folder.
+
+The table is worth reading twice because it tells a reader where a message, a clause or a lemma comes from. A clause error points at a file in the crate's source; a lemma error points at a proof file; a missing definition points at the specification folder; and a question about what a verdict claims points at the docs folder. A reader who has the map in their head loses less time to the filesystem and more to the proof.
+
+\section{What to build first}
+
+The first week of a reader's practice has a natural order, and it follows the documents rather than the folders. Build the compiler from source and run the two getting-started commands. Read the guide's short sections on the crate layout, contracts and proofs. Write the running example's simple maximum function and prove it, then break the proof and read the error. Run the development build of a crate of your own, and write a loop with an invariant so that the loop's four goals appear. Read the counter's contract and the vector's contract, and check each clause against the program's behaviour. Then give the model the two skills and ask it to write a crate that you have specified, and read the proof it produces against the specification.
+
+Each step in that week is one of the book's parts in miniature, and each ends with something a reader can show: a build that exits zero, an error that names a goal, an invariant that keeps a loop. The cost of the week is mostly the first day's build; the rest is short. A reader who tries to read all the documents before building the compiler will forget the documents before the build finishes. The language folder's own order is the better one: build first, read second, and let the errors be the index.
+
+\section{A note for other systems}
+
+The language folder's limitations section is two sentences: Rattle only supports x86-64 Linux, and the language and standard library are incomplete \sref{Rattle: the language folder}{Rattle, language README}. The request for first-class support for other Unix-like systems is in the tracker, and the answer is to use a Linux virtual machine \sref{Add first-class support for macOS and other Unix-like systems}{anthropics/rattle issue 48}. The book's advice is the same: a reader on a Mac runs a Linux virtual machine with the required memory and disk, and a reader on Windows runs the same. The bootstrap's requirements are the requirements of the proof assistant's build and of the x86 model; they are not a matter of preference.
+
+\begin{withai}
+Ask the model to read the requirements list and the bootstrap section and produce a numbered checklist for a machine you describe, with the expected time and the command for each step. Then ask it which steps it cannot verify from the documents. A model that includes the test commands and their cost has read the document; a model that produces a generic install guide has not.
+\end{withai}
+
+\begin{alonebox}
+Make a table of the costs this chapter states: memory, disk, time for a bootstrap, time for an incremental compiler rebuild, time for the tests, memory and disk for the tests. The table is the price list of the book's practice.
+\end{alonebox}
+
+\begin{takeaway}
+The bootstrap builds the proof assistant with Rust, uses it to run a small compiler written in the proof language, and then lets the real compiler rebuild itself until two optimised builds match. It takes four to six hours on twelve cores with 32 GiB of memory, and the executable it produces is not verified. Community tools shorten the first day, and a reader should prefer a recipe they can read to a binary they cannot check.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:23.1} What are the three stages of the bootstrap, and what is trusted in the first stage?
+\item \label{ex:23.2} Why is the final compiler executable not verified, and what does the repository do instead to check its backend?
+\item \label{ex:23.3} What does the unproved build flag do, and what does the language folder warn about it?
+\item \label{ex:23.4} Name two community projects that shorten the first day and say what each provides.
+\item \label{ex:23.5} What does the language folder say about other operating systems, and what does the issue tracker answer?
+\end{exercises}

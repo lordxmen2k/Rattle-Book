@@ -1,0 +1,81 @@
+\chapter{Dividing the Work}
+\label{ch:24}
+\chapterlead{A proof job has four parts: the specification, the code, the proof and the reading of the specification. This chapter reads what the repository's security page says the person is left holding, what the model should be asked to report, and what happens when the work crosses a safeguard.}
+
+\section{What the security page asks the reader to hold}
+
+The repository's security considerations are a list of limits, and every line of the list is something a person must know before trusting a result \sref{The Rattle repository README}{Rattle, README}.
+
+\rattlelisting{readme-security}
+
+The document begins by naming the two documents that enumerate the trusted base and the known holes, the threat model and the proof assistant's own account of its trusted base. The list that follows is the repository's own statement of what it does not claim. The proof assistant and the language both have known holes, and there may be more, so neither should be used for production. The bootstrap depends on the proof assistant, which is currently unverified, and then on the Rust toolchain, so the theorems about the compiler do not strictly carry over to the compiler executable, since it statically links the assistant and the C library. The proofs end at a model of the processor and the operating system whose match with the real ones is tested and not proved, and that model makes assumptions about its environment that nothing checks at run time. The document's example of an assumption is the one to remember: no debugger is attached, and nobody, including the program itself, writes to its memory through the proc filesystem. A check does not defend against hostile build files or forged caches, so the caches must not be shared with people or jobs that are not trusted. Rattle makes no guarantees for a program built without proofs. And the scripts under the tools and tests folders are for trusted input only.
+
+Those last two lines are the ones a model is least likely to mention and a person most likely to need. A script that runs on untrusted input is a script whose own assumptions have been broken; a build whose cache a stranger has written to is a build whose inputs are not what the reader thinks. Neither is a flaw in a proof; they are the boundary of what the proof was about.
+
+\begin{definition}[Reviewer]\label{def:24-reviewer}
+The \textbf{reviewer}\idx{reviewer} is the person who decides what a proved program claims. The reviewer reads the specification, the clauses that connect it to the code, the list of axioms and the flags that control what the build proves; the checker checks the term and cannot check whether the statement is the one the reviewer means.
+\end{definition}
+
+\section{Who is responsible for what}
+
+The most useful sentence in the book about the partnership is not in the repository at all; it is the sentence the threat model implies. The checker verifies a term against a statement, so the checker is responsible for the proof and not for the statement. The model can be asked to write the statement, the code and the proof, and the checker will still only tell whether the proof is a proof of the statement. Whoever decides that the statement says what the software should say is the reviewer, and that is the person's part.
+
+The division of a proof job therefore has four parts. The specification is the reviewer's: what the program promises, in the words the reviewer will defend. The code is anyone's: a model can write it from the specification as well as a person can. The proof is a model's best contribution: it is long, repetitive, and checked mechanically, which is the work a model does quickly. And the reading of the result is the reviewer's again: the specification against the intent, the clauses against the specification, the axioms against the foreign functions, the flags against the guarantee. A partnership that leaves the last part to the model has left the only part that the checker cannot do.
+
+The repository's own documents make the same division in their advice. The skill tells a model not to change a contract to get a pass, and to report which goal is open when a claim cannot be proved; that instruction is written to the side of the partnership that is tempted. The threat model tells a user to read the axioms and to read contracts as the logic reads them, and that instruction is written to the side that is supposed to notice.
+
+\section{What the model must not be asked to do, and what to do when it refuses}
+
+The tracker holds one issue whose subject is the partnership itself: a model's safeguards triggered when it was asked to inspect the repository, on the reading that an audit is a cyber task \sref{Fable 5.2 Safeguards triggering on inspecting the repo}{anthropics/rattle issue 1}. A person who has asked a model to look for weaknesses in a proof system, to scan for places where a contract can be weakened, or to read a threat model for holes has seen the same thing in gentler form: the request is close enough to security research that a model's policy stops it.
+
+The book's advice for that situation is practical. Narrow the request: ask for a reading of one file, one contract, one goal, with the question stated in the vocabulary of the language rather than of an attack. Explain the purpose: a reader auditing their own program's contract is doing maintenance, not looking for someone else's vulnerability. If a model still refuses, do that part by hand: the threat model's list of known holes, the skill's rule about weakening a contract, and the reviewer's reading of a clause are all short enough to be done with a pen. And record the refusal in the report, because a part of the review that was not done is a gap a reader should know about.
+
+\section{The human half: reading the report}
+
+A model's report is the deliverable a reviewer reads, and the report should have the shape of the checking that was done. The skill's loop gives the shape: which file was edited, which goal was open, which fact the goal was missing, whether the author strengthened a contract or added a lemma. A good report ends with the three lists that matter: the specifications that changed, the axioms that were added, and the flags that were set or unset. A reviewer can read those three lists in a minute, and they are where the risk lives.
+
+The lists are not the same as a diff. A diff of a specification can be long and a weakening can be one word: an ensures clause that drops a conjunct, a precondition that gains an assumption, a clause that names a constant where a fresh name was meant. The threat model's section on contracts that mislead is the catalogue of those one-word changes, and it is what the reviewer reads before reading the diff. The model can be asked to produce the lists and to quote the clauses before and after; the reviewer decides whether the change was asked for.
+
+A second habit is to ask for the checker's output rather than the model's summary of it. The build's output names each open goal, the facts and the paste that the skill says to copy; the checker's error names the field that the record has and the one that was written. A report that quotes the checker is a report a reviewer can check; a report that says the proof is complete is a claim about a run, and the book's rule is that a claim about a run is worth what its evidence is worth. If the build output cannot be produced, the report should say so.
+
+\section{What the release is not, and what that means for the work}
+
+The repository's first line sets the frame for everything in this chapter: research preview, not maintained, not accepting contributions \sref{The Rattle repository README}{Rattle, README}. The repository is a release of research, and the authors' statement is that they are not committing to maintain it. A person dividing the work with a model should take that sentence into the division: nobody upstream is waiting to review a patch, so the review is the person's and the model's, and the value of a proved program is the value of the person's reading of its specification.
+
+The community is where the discussion continues. The main thread from the day of the release is the longest public conversation about what the release claims and what it does not \sref{Anthropic's Rattle Language}{Hacker News, main thread}. The tracker also holds an issue for an unofficial documentation site that was under construction in the days after the release \sref{rattle.wiki, The unofficial community document website is under construction}{anthropics/rattle issue 44}. A reader who is deciding how to spend a week's practice should know that the official documents are the repository's own, and that a wiki or a blog post is a reading of them.
+
+\section{A work plan for one crate}
+
+The chapter closes with a plan a person can follow for a crate of moderate size, because the division is easier to see in a concrete sequence. The reviewer writes the crate's claim as a sentence and lists the functions that carry it. The model writes the specifications of those functions in the clause language, and the reviewer reads each one back in English, as Chapter~\ref{ch:13} taught. The model writes the code and the proof, running the development build after each function and reporting the open goals. The reviewer checks the three lists after every change: the specifications, the axioms and the flags. When the ordinary build exits zero, the reviewer reads the top-level contract against the sentence they wrote at the start, and the model produces the clauses before and after for any contract that changed along the way. The crate is done when the reviewer agrees that the contract says what they meant.
+
+\section{The few questions a reviewer always asks}
+
+A reviewer who has read the threat model can check a crate in four questions, and the questions are short enough to ask of every report. The first is whether the specification is the one the reviewer wrote: compare the sentence from the start of the job with the top-level specification\idx{specification}, then read the function clauses back in English as Chapter~\ref{ch:13} taught. The second is whether a clause says what it seems to say. The threat model's list of misleading contracts is the index to that question: a clause that names a constant in a pattern may bind a variable, a clause about two mutable references to the same place may ask for nothing, a type alias may make an axiom assume more than it reads. The third is what was turned off. A flag that skips a proof, an attribute that marks a function unproved, a rule that relaxes a whole crate, and a list of axioms are all visible in the build file and in the verdict, and all four remove work that a reviewer thought was done. The fourth is what the report does not mention: a model that fixed a failing proof by editing a contract and reported only the fix has committed the error the skill forbids, and the reviewer finds it by asking for the clause before and after.
+
+The four questions are the same four the security page asks in its own words. It names the trusted base, the holes, the assumptions and the unproved builds, and it tells the reader not to use any of them for production. A reviewer who asks the four questions is doing, for one crate, what the page does for the whole system.
+
+The clause\idx{clause} that needs the most care is the one that looks like a restatement of the code. A reviewer who reads an ensures clause and finds that it says the function returns what the function returns has learned nothing, and the check that follows is to try to break it: change one line of the body, or write a caller that uses the clause to conclude something false, and see whether the build refuses. The skill's last rule on its habits page makes the same point in the imperative: cover each case of the result and the new state, then break the body on purpose and check that the build refuses it. That test takes a minute and finds the weakest clause in a file.
+
+\begin{example}[A change that is not a weakening]\label{exm:24-change}
+The model's proof of a loop leaves a goal open. The goal says the loop's invariant is preserved. The model adds a conjunct to the invariant: that the index stays below the length. The goal closes. The specification did not change, because the invariant is not part of the function's contract; the program's promise to callers is unchanged. A reviewer sees this in the first list as a change to the proof, not to the specification, and approves it without reading the proof. A different change, adding a conjunct to the precondition, would appear in the list of specifications and would need an explanation of why no caller relied on the stronger claim.
+\end{example}
+
+\begin{withai}
+Ask the model for a proof job to return three things: the list of clauses before and after, the list of axioms and flags, and the checker's output for the last run. These three are the form of a report a reviewer can check without reading the proof files at all.
+\end{withai}
+
+\begin{alonebox}
+Write the three lists for a crate you have built with a model in the last week, or for one of the repository's own programs. List the clauses that changed, the axioms the build printed, and the flags you can see. The lists are the reviewer's half of the work.
+\end{alonebox}
+
+\begin{takeaway}
+The security page states what the repository does not claim, and the checker's part ends at the statement. The person owns the specification and the reading of it, the model owns the long proof, and the three lists of changes, axioms and flags are the form in which the reviewer reads the result. Where a model refuses an audit, narrow the request or do the part by hand and say so.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:24.1} Why do the compiler's theorems not strictly carry over to the compiler executable?
+\item \label{ex:24.2} What does the security page say about build caches, and why is that a rule for people and jobs rather than a rule about proofs?
+\item \label{ex:24.3} Who is the reviewer, and why can the checker not do the reviewer's part?
+\item \label{ex:24.4} What three lists should a model's report contain, and why are they easier to read than a diff?
+\item \label{ex:24.5} A model refuses to inspect the repository because it reads the request as a cyber task. What does the book advise?
+\end{exercises}

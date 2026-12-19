@@ -1,0 +1,19 @@
+\begin{solution}{ex:04.1}
+Any four of: AnTT's kernel, elaborator and cache; the front end; the definitions of MIR's semantics and the logic; the machine model; the driver; the \texttt{rattle} executable; the build system. Each would break the claim in its own way: a wrong kernel accepts a false term, a wrong front end verifies the wrong program, wrong definitions state the wrong theorem, a wrong model describes a machine that is not there, and a wrong build delivers a different executable.
+\end{solution}
+
+\begin{solution}{ex:04.2}
+Memory safety in a program that uses foreign functions is proved from the foreign function's contract as an axiom. If the axiom is false, the proof may conclude anything, including that memory is handled safely when it is not. One false assumption therefore voids every guarantee that depended on it.
+\end{solution}
+
+\begin{solution}{ex:04.3}
+A cache keeps the result of an earlier check of a declaration, computed in a context that has since changed, for example when an allowed axiom or a definition it used changed. The checker then accepts the old result as if it described the current context, so a statement that is false now can pass.
+\end{solution}
+
+\begin{solution}{ex:04.4}
+The program must be run at least once, on inputs where it should make progress, to show that it does not abort or overflow its stack at once. The backend's theorem allows a stack overflow at any call, so an immediate abort is compatible with every contract.
+\end{solution}
+
+\begin{solution}{ex:04.5}
+The threat model says the front end's correctness is best effort, that it silently miscompiles some programs, and that such programs can still be verified because the proof describes the MIR the front end produced. It is trusted, not verified. A claimed memory safety of the front end is not the same as a verified front end: the proofs are about the MIR, and the claim that the MIR matches the source is not checked by the proof.
+\end{solution}

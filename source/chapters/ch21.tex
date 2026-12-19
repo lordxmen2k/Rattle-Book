@@ -1,0 +1,124 @@
+\chapter{Five Demonstrations at Scale}
+\label{ch:21}
+\chapterlead{Part V ends with the repository's large examples: a compiler proved correct against a model of x86, a zlib with three implementations that prove one theorem, a ray tracer with a rendering equation, a parallel chunks library and seventeen correctly rounded float functions. Each shows what a proof buys and what it costs.}
+
+\section{The examples folder}
+
+The repository's examples folder is the part of the tree a reader opens when they want to see what all the machinery of Part IV is for. The folder has five entries worth reading, and each is a complete program with a theorem as its contract. The documents are long; this chapter is a guide to the first page of each, and its advice is to read the theorem first and the proof never, unless a particular goal refuses.
+
+The five entries are a compiler from a small expression language to x86 executables, a compressor and decompressor for the zlib format, a ray tracer proved against the rendering equation, a library for parallel work on chunks of a slice, and a set of float functions proved correctly rounded. The first three are applications; the last two are libraries that an application can use. Between them they cover the three kinds of code a reader will write: arithmetic over integers, arithmetic over floats, and the parts of a program that touch memory, threads and assembly.
+
+\section{A compiler proved correct}
+
+The compiler example compiles a small expression language to x86 Linux executables, and it is written in Rattle and proved correct against the same formal model of the x86 processor that the repository's machine model uses \sref{A Verified Compiler in Rattle}{Rattle, exprc README}. The document names its counterpart: the verified compiler written in Lean that the repository releases with its x86 model. Both compile the same language and prove the same property of the generated executable. The language has arithmetic and bitwise operations over 64-bit integers; the generated executable computes the value of the expression and prints it.
+
+The language's semantics are defined by an interpreter in ordinary Rattle code. The interpreter's evaluation function is a match over the expression's constructors: a constant evaluates to its bits, a unary operation evaluates its operand and applies the operation, and a binary operation evaluates both sides and applies the operation. The interpretation function turns the value into text, appends a newline and returns the string. Both functions carry contracts that tie them to twins\idx{twin} in the specification library, which is the pattern every example uses.
+
+The correctness theorem is the contract of the compiler function, and the listing shows it with the crate's mark.
+
+\rattlelisting{exprc-theorem}
+
+The contract says that the bytes of the result print exactly what the twin of the interpreter returns for the expression. The crate is marked total, so the compiler is also proved to terminate and never to panic; the only way for compilation to fail is to run out of heap or stack memory. A beginner should notice that the theorem is stated in terms of the interpreter, and that the interpreter's own contract states that it returns the twin's interpretation. The twins are a second specification written over the types that Rattle generates from the source enums, and the document admits the duplication is a little ugly. What makes the duplication harmless is the same pair of contracts: if the twin disagreed with the interpreter on any expression, the interpreter's contract would be false, and the proof would refuse it. The twin does not need to be trusted.
+
+The example's document says its purpose: the compiler is small, and it demonstrates the main pieces of a full functional correctness proof in Rattle: stating a theorem as a contract, connecting Rattle code to definitions in the proof language, and decomposing the proof along the structure of the program. A reader who has followed Part IV can now name the machinery behind each of those pieces: a contract is a statement in the logic, a connection is a contract between two functions in two languages, and a decomposition is a record whose fields follow the constructors of an enum.
+
+\section{A verified zlib}
+
+The zlib example is the repository's largest application and its most cited, and its opening paragraph states both the goal and the limit: it implements a compressor and a decompressor for the zlib format, described by two RFCs, proved correct down to the x86 executable, and the goal is not to release a better zlib but to show that Rattle can verify an implementation against a small specification and that the implementation can be aggressively optimized \sref{A Verified zlib in Rattle}{Rattle, zlib README}. It is the repository's translation of the lean-zip experiment, and the document says so plainly.
+
+The correctness of the encoder and the decoder is defined by a compact and slow reference decoder, about five hundred lines of ordinary Rattle code that follows the RFCs. A contract refers to the reference through a twin, a copy in the proof language. The reference decoder's shape is a chain of steps: a header check, an inflate of the rest, and a checksum check that the rest equals the checksum of the output. The core of the format is a loop that reads a symbol from the literal code, the length code or the distance code, and either pushes a literal, ends the block, or copies earlier output. The loop's contract says that the result of the loop is the twin's symbols function applied to the literals, the distances, the output and the input's old value, and the loop's invariant is the statement about the input's remaining bits.
+
+The top-level theorem is the pair of contracts of the compressor and the decompressor, and the listing shows the shared claim that all three implementations satisfy.
+
+\rattlelisting{zlib-claim}
+
+The compressor writes a stream that the reference decodes to the input, and the decompressor writes what the reference returns whenever that fits in the buffer, returning an error otherwise. The two errors are named, and the contract's third clause handles the third case: if the stream is malformed, the decompressor may say the stream is invalid or may say the buffer is too small. The crate is marked total, so both functions also terminate and never panic; the only failure is running out of heap or stack. The round-trip program proves that compress followed by decompress gives the data back, and its proof needs no hand-written lemma: the two contracts already contain it.
+
+The claim is written once, in a shared specification, and all three implementations prove the same two functions against it. The three are a translation of lean-zip's algorithm, a faster algorithm, and the faster algorithm with hand-written inline AVX-512 assembly. A caller only sees the contracts, so swapping implementations is a build choice and no proof above them changes. The document's explanation of why the faster compressor is still correct is the most useful paragraph for a beginner. Most of a compressor is heuristics for finding repeated data, and heuristics need no functional specification; the search can only emit output through a block writer whose contracts require each token to describe the next bytes of the input. A poor heuristic can then produce a larger stream, but never a wrong one.
+
+The decompressor's faster path has a proof of a different shape. The reference decoder reads one symbol at a time; the faster decoder builds tables in which one entry holds two literals or an entire match, and its inner loop applies either kind without branching. Nothing can be checked after the fact there, so the proof is a simulation: every entry is shown to advance the reference decoder by the same bits and to produce the same bytes. The assembly variant adds six kernels, each with a contract, machine code and a Rattle body, and both the machine code and the body are proved equal to a twin. Callers see only the contract, so the theorems cover the executable with the assembly linked in. That is the repository's strongest answer to a beginner's question of whether assembly can be proved: yes, by giving each kernel a contract and comparing both its implementation and its machine code to a specification.
+
+The document's last honesty is about the specification itself. That the reference matches the format used in practice cannot be proved, so the reference is tested against the system's zlib, and it follows the system where the system differs from the RFCs, with two refusals. A reader who wants to check the claim is told which files to read: the compressor's and decompressor's contracts, the reference decoder, and the entry points. The press coverage of the release singled out this example as evidence that a verified implementation can be fast \sref{Anthropic releases Rattle, a formally verified language}{XenoSpectrum}.
+
+\section{A verified ray tracer}
+
+The ray tracer is proved against a specification that describes the rendering equation over the real numbers, and its document names its own limit: the goal is not a production renderer but a demonstration that Rattle can verify floating-point code against a small specification and still reach high performance \sref{A Verified Ray Tracer}{Rattle, raytracer README}. The verification is structured in three layers, and the listing names them.
+
+\rattlelisting{raytracer-layers}
+
+The first layer is the solution of the rendering equation, which models the physics of light transport and defines the value of each pixel as an integral. The second is the specification, an idealised ray tracer over the real numbers that estimates the integral by random sampling and permits geometric error up to a tolerance. The third is the implementations, Rattle programs that compute with floating-point numbers. Two theorems connect the layers: the specification converges to the rendering equation, and each implementation refines the specification.
+
+The rendering equation\idx{rendering equation} is the standard model of light transport in computer graphics. The light leaving a surface is the sum of the light the surface emits and the light it reflects from every incoming direction. The document formalises the equation using exact rays and an unbounded medium, and it states that the specification converges to it. A beginner should read the three-layer split as a lesson in how to prove a numerical program: the physics is stated once over the reals, the idealised algorithm is stated once as a mathematical approximation of the physics, and the floating-point implementation is proved to be close to the idealised algorithm. Each step has its own tolerance and its own proof, and the final claim combines them.
+
+The example has two implementations: a direct translation of the specification and a fast one that uses vectors of lane operations, a bounding volume hierarchy and threads. The document reports that the fast one's performance is in the ballpark of Intel's Embree, a production renderer, and that a picture of the demonstration scene took around two minutes on a twelve-core processor. The example's demo binary is a driver with no contract around the renderer; the claim folder holds the same renderer as a whole program whose main carries the contract on the picture it writes. A reader who wants to see what a contract about a picture looks like should read that main.
+
+\section{Parallel work on chunks}
+
+The chunks example is small and teaches one pattern: a closure run on each chunk of a slice, each on a thread of its own, with the closure's postcondition guaranteed for every chunk \sref{Parallel work on chunks}{Rattle, chunks README}.
+
+\rattlelisting{chunks-claim}
+
+The document's paragraph is four sentences and each is a fact. The function runs a closure on each chunk of a slice, each on a thread of its own, and ensures the closure's postcondition for every chunk. A second function fills an image by rows and proves what each pixel ends as. The code is safe code over the thread join, whose contract has both closures' postconditions. And the specification library says what a chunk is, while a proof file shows that a list's chunks are those of its two halves. The last sentence is the honesty: the example is not proved to end.
+
+The pattern is the one the counter chapter taught, wrapped into a reusable function. A closure's contract is a pair of a precondition and a postcondition over the closure's captured values and its result; a join gives both children's postconditions. The chunks function's proof is an induction over the list of chunks: the first chunk is the head of the split, the rest is the recursive call, and the two halves lemma is what makes the split a chunk of the original. A proof that is not proved to end is a reminder that termination is a separate clause, and that a library can be useful without it.
+
+\section{Seventeen correctly rounded float functions}
+
+The rounding example is the repository's smallest document at the top and its most surprising one underneath \sref{Correctly rounded f32 functions}{Rattle, rounding README}. Seventeen functions are proved to return the float nearest to the real value, for every argument: the exponentials, the logarithms, the hyperbolic functions and their inverses, the arcs and the cube root. So are the sine, cosine and tangent for angles up to 6.5 in size. The shared specification library has the claim.
+
+\rattlelisting{rounding-claim}
+
+A beginner should read the claim's shape before the list of names. The claim is a statement about the float nearest to the real value, which is a specification that no compiler can prove by testing, because it quantifies over every float argument and asks about the exact real number. The document says how the proof works. The shared library's methods round a number that is within a part in 2 to the 52nd of the value, so they can miss only where the value is that near a tie, and they do at 31 arguments in the range. The example's source mends those 31. The work is to prove that there are no others, and the proof language does it by searching as it checks the proof. No list of hard cases is trusted.
+
+The search is described in a table of proof files, and the description is a short course in how to prove a numerical fact by machine. A float and a tie both have at most twenty-five digits, so one search, for the points of twenty-five digits that lie near a curve, serves a function and its inverse. One file shows that a miss needs a tie near the value; another rules out tiny and huge arguments; three enclose a piece of a curve in a polynomial; two cut the curve into pieces and cover each with thin bands around its chords; one finds the points in a band by Euclid's algorithm without visiting the others; one runs the library's model at each point found and checks which way it rounds; three run the searches, which take two or three minutes of processor time; and two list the 31 misses and turn each curve's search into the claims of its functions. A change to one of the library's float models reruns the searches and may change the misses. The largest angles would need about one step for each float, since their sines do not lie along chords.
+
+The example's honesty is about the limits of the search. The old kernel is too small for the searches at larger angles, and the document says so. The claim for the sine, cosine and tangent holds only up to the stated angle, and the shared library's almost-nearest versions take any angle with a slightly weaker claim. A reader who takes the example as a template learns where a proof ends and a limit begins.
+
+\section{The backend, and what a verdict carries}
+
+The five examples all end in an executable, and the book has so far said little about how a proof about MIR becomes a claim about bytes \sref{The backend}{Rattle, backend README}. The backend document answers the question in a table and a list of steps.
+
+\rattlelisting{backend-steps}
+
+The table has two presets and two columns. A development build specializes and inlines in one walk and generates code through a quick generator that gives values registers. An optimised build runs its passes in rounds and generates code through two more intermediate representations. A third generator, the baseline, compiles a function in one pass, and any of the three generators may leave a function to it. All three have one ABI, one linker and one theorem, so their code can be mixed. A proved program is compiled whole by its verdict and has the backend's theorem, unless it calls foreign code; a program with proofs turned off is compiled a crate at a time by the steps, and no theorem covers those. The steps are: write a crate's MIR, export the generic and inline bodies that another crate can reach, write an object, and link. A specialised object lists a version of each file of bodies that it read, so the link refuses one that copied an old body.
+
+\begin{snapshotbox}
+The refinement document's list of limits is the part of the theorem a reader should carry: each line names something the executable may still do.
+\rattlelisting{refinement-limits}
+\end{snapshotbox}
+
+The theorem itself is in the refinement folder, and its document states it in a sentence and then lists its limits.\begin{definition}[Refinement of an executable]\label{def:21-refinement}
+A \textbf{refinement}\idx{refinement} is the relation between two runs: every fair run of the executable corresponds to a fair run of its MIR, with the same system calls, the same order of requests and replies, and the same ending, so safety and termination carry down to the executable.
+\end{definition} Every fair run of the executable corresponds to a fair run of its MIR, unless the process is killed; each thread makes the same system calls, apart from the runtime's own; requests and replies come in the same order; and both runs end the same way. The theorem applies only to programs whose MIR cannot fault, which is what verifying a program establishes, and it does not cover programs with foreign code. The limits are the ones a beginner should read with a pencil: an executable may abort for lack of stack at any call or for lack of room for generic tables, so an executable that overflows immediately satisfies the theorem and only running it shows that it does not; Linux may refuse memory or threads, and the theorem bounds the totals; the process may be killed by a signal at any time, and the main's clause says nothing about that; the theorem describes the calls and not their effect on the world, such as what a file ends up containing; and nothing bounds how long the executable takes. The assumptions are a list of their own: the processor model, the kernel, fairness, the executable unchanged while it runs, the descriptors open at start, no seccomp filter blocking a reachable call, the signals that may arrive, the fast clock on the stack, the restart of a call, and the condition on newly mapped memory.
+
+The backend document's most useful paragraph for a beginner is the one about what a proof does not say. A build prints a note for each optimisation try that is set aside, and at the optimised level it names each function that a pass gave up on, with the pass and its reason. An optimised proof keeps its theorem. The document's word for what the theorem is about is the refinement, and its reading order is four files: the observable behaviour of a run, the claim of what being compiled from means, the claim of what the main's contract means for the process, and the claim of what a build ensures. A reader who wants to check the theorem rather than trust it should start with those four.
+
+\section{Reading a demonstration in an afternoon}
+
+An afternoon is enough to read one demonstration if the reader follows the same order each time. First the top-level theorem, which is a contract in a file the document names. Then the specification it refers to, and whether the specification is a twin in the proof language or a definition in a shared library. Then the decomposition: which lemma or which invariant makes the big claim follow from smaller claims. Then the honest paragraph at the end of the document, where the limits and the assumptions are.
+
+The order matters because the examples are written for a reader who already has Part IV. A beginner who starts with the proof files sees thousands of lines of tactic and loses the plot; a reader who starts with the theorem sees one sentence, and every later file is an answer to the question of why that sentence is true. The repository's own reading advice, at the end of several of these documents, says the same thing.
+
+\begin{example}[The compiler's two contracts]\label{exm:21-twin}
+The interpreter's contract says that its result is the twin's interpretation, and the compiler's contract says that its bytes print the twin's interpretation. Suppose the twin's interpretation differed from the interpreter's on one expression. Then the interpreter's contract would be false for that expression, and the compiler's proof would depend on a contract that failed; the result would be a proof that does not check. The twin needs no separate proof because the two contracts tie it to the code on every input.
+\end{example}
+
+\begin{withai}
+Ask the model to read the zlib document's paragraph on why a heuristic compressor cannot be wrong and restate the argument in three sentences, naming the interface that makes it true. Then ask it which of the three implementations the argument applies to. A model that names the block writer's contract has understood; a model that talks about testing has not.
+\end{withai}
+
+\begin{alonebox}
+Pick one of the five examples and write its theorem on one line, the layer or lemma that makes it true on a second line, and the limit the document names on a third. The three lines are the example in the form a person can carry away.
+\end{alonebox}
+
+\begin{takeaway}
+The large examples state their claims as contracts: a compiler whose output prints what an interpreter returns, a zlib whose three implementations prove one theorem about a reference decoder, a ray tracer whose float code refines an idealised specification that converges to the rendering equation, a chunks library whose closure's postcondition holds for every chunk, and seventeen float functions proved nearest to the real value. Each states its theorem, its decomposition and its limits, and the backend's refinement theorem is what carries the claim from MIR to the executable.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:21.1} What does the compiler's theorem say, and why does the twin in the specification library need no proof of its own?
+\item \label{ex:21.2} Why can a heuristic compressor be proved correct even though the document says heuristics need no specification?
+\item \label{ex:21.3} Name the three layers of the ray tracer's proof and the two theorems that connect them.
+\item \label{ex:21.4} What does the rounding example trust, and what does it prove by search?
+\item \label{ex:21.5} State two limits of the refinement theorem and say what a reader should conclude from them.
+\end{exercises}

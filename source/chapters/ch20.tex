@@ -1,0 +1,94 @@
+\chapter{The First Folder, and the Rust Dialect}
+\label{ch:20}
+\chapterlead{The repository's first folder holds twenty-six ordinary programs whose only edit is a line at the top. Their verdicts say nothing about a contract, only that the programs are safe. This chapter reads the dialect that makes them provable and the habits a Rust programmer must drop.}
+
+\section{A folder of ordinary programs}
+
+The folder's document is three sentences long, and every one of them is a rule. The programs are ordinary programs, and the only edit to each is a line at its top that names the Rust dialect. The expected output must not be regenerated with the compiler that it tests. And each program gets a verdict with no contract and no proof by hand, so the verdict says only that the program is safe: it may panic, run forever or print anything \sref{First programs}{Rattle, first programs README}.
+
+The last sentence lists the exceptions: six of the programs end in a panic. They are the bowling game, the dungeon crawl, the grocery receipt, the matrix product, the meter ring buffer and the weekly timesheet. A beginner should read the list as the document's own demonstration of what a verdict without a contract says. The compiler proves that these programs never corrupt memory, never commit undefined behavior, and never break the language's rules; it does not prove that they print the right answer, that they stop, or that they do not panic.
+
+\begin{definition}[Verdict]\label{def:20-verdict}
+A \textbf{verdict}\idx{verdict} is the compiler's statement about a program: a binary is produced only if the proof checker accepts the claim, and the verdict prints the axioms if the program has any. A program in a dialect gets ordinary verdicts, because the dialect is sugar for ordinary Rattle.
+\end{definition}
+
+The document's second sentence is worth pausing on. The expected output file must not be regenerated with the compiler that it tests, because a compiler that computes the wrong answer and also writes the expected answers would pass its own test. The rule is the same kind of rule as the one Part IV gave for the proof loop: a test whose answer comes from the thing being tested proves nothing. A person writing a first program should take the rule with them: write the expected answer by hand, from the specification, before running anything.
+
+\section{The Rust dialect\idx{dialect} in one page}
+
+The guide's section on starting without proofs is the shortest description of the dialect, and it is the one to read first.
+
+\rattlelisting{guide-dialect}
+
+The section explains the two ways into the dialect, an attribute at the top of a module or a file whose name ends in the Rust extension, and it says what changes: overflows and out-of-bounds indices panic, floats can be a NaN, and every type that the author declares can be dropped. The guide then gives its example, a function that normalizes a word by filtering its alphabetic characters, collecting them into a string and lowercasing the result. The function has no contract and no proof, and the verdict proves it safe. The guide adds the sentence a reader must not lose: this only shows that the program is safe, so it may still panic, run forever or print the wrong answer.
+
+The dialect's own document says the same thing more precisely. In a module with the attribute, integer overflow, division by zero, a shift out of range and a bad index all panic, and a panic aborts. A cast between integers truncates, and a cast from a float to an integer saturates. A float may be a NaN, and types are dropped with no derive. The module's submodules are in the dialect too, unless one says it is plain Rattle. And the whole thing is sugar for ordinary Rattle: the borrow checker, the intermediate representation, the logic and the backends never see the dialect, so its programs get ordinary verdicts. The desugaring is trusted like the rest of the front end; it is proved safe, but it has no specification, and only tests check what it does \sref{The Rust dialect}{Rattle, dialect README}.
+
+A beginner should read the sentence about the front end as a limit on the claim and not as a defect. The dialect is a convenience: it rewrites checked operations into ordinary operations with checks that abort, drops into explicit derives, and comparisons into the loose traits. Because the rewrite is ordinary Rattle, every guarantee of Part I carries over. Because the rewrite has no specification, the guarantee is about the rewritten program and not about a claim that the dialect does what Rust does; the tests compare behaviour on the sample programs. The repository states the limit plainly and does not hide it.
+
+\section{The grades program}
+
+The grades program is the folder's longest, and reading it is the fastest way to see what the dialect buys. The first lines declare an enum of four grades with derived debug, clone, copy, equality and ordering, and a student struct with a name and a list of scores. A parser takes a line, splits it at the colon, splits the rest on commas, keeps the scores that parse, and returns no value if the line has no colon or no scores. An average sums the scores as a float and divides by their number. A grade method matches on the average rounded to an integer and maps the ranges to the four variants.
+
+\begin{snapshotbox}
+Three methods of the grades program: a parser that returns a choice, an average over a list, and a grade matched on the rounded average.
+\rattlelisting{grades-grade}
+\end{snapshotbox}
+
+The data is a constant string of five students and one broken line, with one absent score in the middle. The main filters and maps the lines through the parser, sorts by grade and then by name, prints a header and a rule, and loops over the students to print a row with the best score. It then collects the names of the students with the top grade, prints them, and finds a student with the failing grade to print a helping note. There is no contract anywhere, and no proof file. The verdict says the program is safe.
+
+A reader should ask what the verdict does not say, and the answer is the guide's sentence in action. The parser rejects an empty list of scores, but the sorting and the unwrap of the best score are ordinary Rust code whose safety does not include termination or a defined output. The grade of a student whose scores are all absent is a failing grade, and the program prints it. The rule finds no student with a failing grade and prints nothing. None of this is checked by the verdict, and none of it needs to be: the program is meant to be safe, and it is proved safe.
+
+\begin{example}[The broken line]\label{exm:20-line}
+The data has one line with no colon, and the parser returns no value for it, so the line is filtered out before the sort. A beginner might think the verdict proved that the broken line is skipped. It did not. The verdict proved that the parser's match on the result of the split is exhaustive and that the subsequent unwraps cannot be reached in an invalid state; the skipping is the program's behaviour, and the program's behaviour is what the test's expected output records.
+\end{example}
+
+\section{The settings the dialect changes}
+
+The dialect's document gives a table of the settings a module's record holds, and the table is the most useful page for a reader who wants to know exactly what the sugar does. The settings cover implicit drops, implicit unconditional closures, alias bounds, comparison laws, checked operations, lossy casts, constants as methods, unsized syntax and loose comparisons.
+
+The settings that matter first are the three that remove proof obligations. Implicit drop means a struct, an enum, a type parameter, a closure parameter or a trait object can go out of scope without an explicit derive, and the bounds on iterator parameters and trait objects assume the dropped types. Checked operations mean that an addition, an index, a range index, a square root or a split is rewritten to a version that aborts on the bad case and then does the plain operation, so no operator leaves a goal. Lossy casts mean that a cast is a call into the library with no precondition. The loose comparisons\idx{loose comparison} mean that the comparison traits, their derives and their operators are the loose versions with no laws, so a map, a set, a heap or a sort in the dialect is only proved safe.
+
+The settings also explain the surprises. A loose type cannot meet a lawful bound, and a lawful type cannot also have a loose comparison with itself. A loose collection is another type, with conversions to and from the native one. A hash map or set in the dialect has a fixed seed, so a program that takes keys from an adversary can be made quadratic and must ask for the random state. Collecting into an ordered map drops duplicates by comparison and never asks equality. A function pointer compares by address, so two mentions of the same constructor have different addresses. To tighten a type, a reader imports the traits from the native module, and then the derives and implementations are the lawful ones; an operator still goes through the loose trait, so the proof must call the comparison directly.
+
+\section{What the dialect does with files and editions}
+
+The dialect's rules for files are worth a paragraph because they are where a beginner loses an afternoon. A file whose name ends in the Rust extension is in the dialect with no attribute, a module declaration finds either extension, and a crate's root may be either. A Rust file covers itself alone: a Rattle submodule of it is plain Rattle unless that submodule has the attribute. A Rust file cannot write a contract, ghost code or a dialect attribute, nor can a macro inside it; a mark such as total counts as a contract, so to add one the author renames the file to a Rattle file and gives it the attribute. As a root, a Rust file makes its crate unconfined, and below a confined root it cannot print. The names ghost, requires, ensures and gen are ordinary names in a Rust file, and the raw form of one is read as the plain name, even by a macro's stringify. Conditions exist only in a Rust file, and a false condition is erased before any other pass, so it is neither checked nor proved, except for the test condition that every build proves both ways. The environment macros read only what the build rule gives.
+
+Editions are the other file-level rule. A Rust file gets the rules of the 2024 edition unless the build names 2015, 2018 or 2021. In an older edition the temporaries of a block's last expression are dropped after the block's variables, and an if-let's temporaries after its else, so an author naming an older crate's edition must name it, or a lock whose guard is such a temporary is silently released earlier. Nothing else changes with the edition, not even paths, and a list of other differences follows in the document. The advice is to name the edition and read the list.
+
+\section{The habits a Rust programmer must drop}
+
+The skill's page on the habits that fail is the practical companion to the dialect's settings, and it is the page to keep open when writing a first program in plain Rattle.
+
+\rattlelisting{skill-rust-habits}
+
+The list has seven entries and each is a small essay. A struct, an enum, a type parameter, a closure parameter or a trait object cannot go out of scope unless it is droppable or copyable, so the author writes the derive, the bound, or the boxed trait object with drop. An addition, an index, a cast or a float operator is a goal, and nothing checks it at run time; the dialect is where these are checked, and plain Rattle is where they are proved. Iterator chains, closures that capture a mutable reference, dynamic trait objects, cells and match guards are hard to prove things about, so the advice is to use loops, generics, mutable references and plain arms. Raw pointers need a proof by hand, which is much more work, so where the author can choose, indices, splitting a slice, SIMD, a slot or the library's collections are better. An implementation cannot add clauses; clauses go on the trait, over a ghost member. Printing needs an unconfined function, and an unconfined main can promise nothing, so the contract belongs on a function the main calls. And a name in a clause's pattern binds a variable, so a pattern that looks like a constant matches anything.
+
+The skill adds one more rule under the list, and it is the one a beginner should adopt before writing any contract: a contract can be too weak and still prove. The author covers each case of the result and the new state, then breaks the body on purpose and checks that the build refuses it. The advice is the practical form of the book's first chapter: a proof is only as strong as the specification it is about, and the only way to test a specification is to try to violate it.
+
+\section{Reading the table of what to copy}
+
+The skill ends its page with a table of where to start for each task, and the table is the best index to the repository that a beginner can have. Claims about standard input and output start from the cat program, with cp and save beside it for files. Recursive enums, parsers and compilers start from the expression compiler and the search-tree program. A type with an invariant and a model starts from the search tree and the by-hand slots example. Searching and sorting in place start from the slice library and its proofs of sequences. Floats start from the quadratic roots program. SIMD starts from the prover's vectors. Threads and locks start from the counter and the forks program. Trait laws start from the orders program. Raw pointers start from the by-hand page and the nearest by-hand folder. And existing Rust code starts from the dialect's document.
+
+A reader should notice that the table is the repository's own course in proof: each row names the file that shows the pattern, and the patterns are fewer than the rows. The skill's other table names where to read more for each kind of question: the errors reference for a message you do not understand, the large-program reference for a fast program under a simple spec, the derivation document for how goals and facts are named, the reference and the statements document for clauses, and the threat model for what a verdict claims and for contracts that mislead.
+
+\begin{withai}
+Ask the model to take the grades program, add a contract to its main, and say what the contract can and cannot state. Then ask it to name the one line of the program that would keep it from being total. A model that answers with the unwrap of the best score has read the program; a model that answers with a style rule has not.
+\end{withai}
+
+\begin{alonebox}
+Open one of the twenty-six programs and write its first line and its verdict in one sentence each. Then write the contract you would give its main if you wanted to prove its answer, and the one thing about the program you would have to change first. The exercise is the gap between safety and correctness, in your own words.
+\end{alonebox}
+
+\begin{takeaway}
+The Rust dialect is sugar for ordinary Rattle: overflows, bad indices and casts become checks that abort, drops become derives and comparisons become loose, so a program gets an ordinary verdict of safety with no contract and no proof. Six of the twenty-six first programs end in a panic, and the verdict says so by staying silent about termination and answers. Plain Rattle asks for the proof instead.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:20.1} What does a verdict say about a program in the Rust dialect with no contract, and what does it not say?
+\item \label{ex:20.2} Name three operations that the dialect turns into checks, and say what the check does when it fails.
+\item \label{ex:20.3} Why can a Rust file not hold a contract, and what must the author do to add one?
+\item \label{ex:20.4} The dialect's hash map has a fixed seed. What does that mean for a program that takes keys from an adversary?
+\item \label{ex:20.5} Why must the expected output of the first programs not be regenerated with the compiler that they test?
+\end{exercises}

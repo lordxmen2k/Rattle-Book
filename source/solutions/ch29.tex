@@ -1,0 +1,19 @@
+\begin{solution}{ex:29.1}
+The trusted base is the set of parts of a system that a proof assumes without proving: the checker and the code that passes terms to it, the front end and the reading of contracts, the statement of the compiler's theorem and the machine model, the steps and command line, the bootstrap, the axioms and the build. The statement of the refinement theorem is part of it because it is a definition of a relation between runs that is checked to be well formed and not proved to be the right description of the reader's machine.
+\end{solution}
+
+\begin{solution}{ex:29.2}
+Any three of: the fast kernel; the serializer and other code that pass terms to it; any cache from previous runs; any enabled native extensions; the third-party crates libc, num-bigint and mimalloc; the Rust toolchain; the elaborator and any plugins.
+\end{solution}
+
+\begin{solution}{ex:29.3}
+Because the surface language does not currently have defined semantics, so the front end's compilation of source to the intermediate representation is trusted; the intermediate representation's semantics are defined and the backend is verified to preserve them. The overview says the front end's compilation is trusted for exactly that reason.
+\end{solution}
+
+\begin{solution}{ex:29.4}
+The threat model says over half of the false statements the system is known to have accepted came through the cache, and calls the cache the weakest part of the assistant. The advice is to delete old files and checked caches after changing or moving anything in a library, to rebuild every step, and to count a verdict only if each step began with an empty cache folder.
+\end{solution}
+
+\begin{solution}{ex:29.5}
+Any two of, with what to do: a library can have a false contract through unproved or foreign functions, so read the program's verdict and the library's assumptions; a dynamic object with a ghost member, so read the implementation and its members; a contract that says something other than it appears, so read the clauses as the logic reads them; a stale proof in a copied tree, so rebuild with the build system; the compiler can hang or panic, so check untrusted input under a resource bound. A reader should read the documented hole list before relying on the part and treat each as a premise to check.
+\end{solution}

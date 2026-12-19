@@ -1,0 +1,19 @@
+\begin{solution}{ex:12.1}
+The goal is \texttt{returns-clause-sum}, and a caller receives the fact as \texttt{.ensures.sum}.
+\end{solution}
+
+\begin{solution}{ex:12.2}
+A ghost parameter is a parameter that only clauses see. It lets one contract describe a family of functions whose behaviour depends on a number, and the caller's invariants file supplies the value, as the field \texttt{limit} of a \texttt{below-ghosts} record.
+\end{solution}
+
+\begin{solution}{ex:12.3}
+A \texttt{\#[total]} mark says the function ends and does not panic at every call. \texttt{total\_if \{ P \}} says the function ends if \texttt{P} holds, so a total caller has to prove \texttt{P} at the call. Both say something about ending; the conditional mark moves the condition to the caller.
+\end{solution}
+
+\begin{solution}{ex:12.4}
+Because the clauses are what every implementation must satisfy and what every caller may assume. They live on the trait, over a ghost member, and each implementation defines the member; an implementation that needs more states it through the member's condition.
+\end{solution}
+
+\begin{solution}{ex:12.5}
+It sees the numeral 255 as the natural number 255, substituted into the clause by the macro. \texttt{rattle expand} writes the expansion with the value of each name after the text that has it.
+\end{solution}

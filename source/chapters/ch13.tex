@@ -1,0 +1,111 @@
+\chapter{Saying It in English}
+\label{ch:13}
+\chapterlead{A contract is written for a checker, and a checker cannot be wrong about what the contract means. The person who has to be right is the reviewer, and the only way to be right is to translate the contract back into a sentence and read it. This chapter does the translation on the repository's own clauses.}
+
+\section{The reviewer's job is the sentence}
+
+Chapter~\ref{ch:04} quoted the threat model's first paragraph \sref{Threat model}{Rattle, THREAT\_MODEL.md}: you still need to review the contracts and specifications, including any lemmas they import. Chapter~\ref{ch:11} taught the grammar of a specification and Chapter~\ref{ch:12} the clauses that carry names and limits. This chapter is the skill those two were preparing for: reading a contract aloud, in English, until the sentence is one a person can judge.
+
+The reason the skill is teachable is that a contract has a small number of parts. A function takes its arguments under a precondition. It returns a result and leaves its arguments in some state. It carries marks that say whether it may panic and whether it ends. If it does input and output, it carries clauses about the calls it makes. Every clause of a contract belongs to one of those parts, and a reader who can name the part can write the corresponding half of an English sentence.
+
+\begin{definition}[Reading a contract]\label{def:13-read}
+\textbf{Reading a contract}\idx{reading a contract} is the act of turning each of its clauses into a sentence of English with four parts: given the preconditions, the function returns the result described and leaves each borrowed argument in the state described, and it may panic or end exactly as its marks allow. The sentence is right or wrong; the contract is only well-formed or not.
+\end{definition}
+
+\section{The four parts of the sentence}
+
+The first part is the precondition. A clause \texttt{requires \{ P \}} becomes the words "given that \texttt{P}". The second is the result. A clause \texttt{ensures \{ Q \}} becomes "it returns a value such that \texttt{Q}", where \texttt{result} is the value. The third is the change. A clause about a \texttt{\&mut} becomes "the value afterwards is such that \texttt{Q}', where \texttt{old} is the value before the call and \texttt{new} the value after. The fourth is the stopping. The marks \texttt{\#[total]}, \texttt{\#[never\_panics]} and \texttt{\#[unconfined]} become "it always ends and never panics", "it never panics" and "it may do anything a program may do". Conditional clauses add "it ends if \texttt{P}" or "it panics only if \texttt{P}".
+
+A clause with no mark and no \texttt{requires} is not a promise that the function does nothing bad; it is a promise that the function does no undefined behaviour and no input or output of its own. The guide's table says so, and the sentence should say so too: "it may still panic or fail to return". A reader who writes the sentence without that clause has turned a contract into a stronger claim than the repository makes.
+
+\section{The mutable accessor, read aloud}
+
+The clearest example is the mutable accessor of the vector. It has two postconditions, both named, and the two names are chosen to help the reader.
+
+\rattlelisting{vec-at-mut}
+
+The first clause is named \texttt{is\_element}. Read it aloud: given that the index is less than the vector's old length, the value the reference points to on entry is the element at that index in the old vector. The second clause is named \texttt{writes\_back}. Read it aloud: the vector's new value is the old vector with the element at that index replaced by what the reference ends as. Together the sentence is: "given an index in range, the function lends a writer a reference to the element there, and on return the vector holds whatever was written through that reference". The word "whatever" is the point: the clause does not promise that anything was written, only that the vector got back what the writer left.
+
+\begin{example}[The two halves of a write-back clause]\label{exm:13-writeback}
+The accessor's \texttt{is\_element} clause is about the reference's entry value, and \texttt{writes\_back} is about the vector's exit state. A reviewer who reads only the second would miss that the caller may assume the reference starts at the element named by the index. A reviewer who reads only the first would miss that the vector's contents can change. The two together are the sentence a person can check against the code, which is one unsafe read through a pointer.
+\end{example}
+
+\section{The marks, written as sentences}
+
+The marks deserve a paragraph each, because they are where a reading most often overstates. A function with no mark and no clauses becomes: "it does no undefined behaviour and no input or output of its own, and it may still panic or fail to return." A function with \texttt{\#[never\_panics]} becomes the same sentence with "and it does not panic". A function with \texttt{\#[total]} becomes the same sentence with "it does not panic and it ends, provided no thread is starved", and the reader should add the consequence the guide states: a total function does no input and output, because a system call may block. A function with \texttt{\#[unconfined]} becomes: "it may exit and do any input or output", which is to say it claims nothing of those.
+
+The conditional forms are read as conditionals. \texttt{total\_if \{ P \}} becomes "it ends, given \texttt{P}", and a caller who needs the ending has to supply \texttt{P}; the guide's counter program uses a condition about lock levels, so the English sentence gains a second clause: "given that the lock it takes is below such a level". \texttt{panics\_only\_if \{ P \}} becomes "if it panics, \texttt{P} holds", and \texttt{⊥} makes it "it does not panic". A rule of thumb for a reviewer: a mark is a sentence about every call, and a conditional clause is a sentence about a call whose caller proved something.
+
+\begin{definition}[Mark]\label{def:13-mark}
+A \textbf{mark}\idx{mark} is an attribute on a function or a crate that sets what may be said about panic and ending: \texttt{\#[never\_panics]}, \texttt{\#[total]}, \texttt{\#[unconfined]} and their conditional cousins. A mark is part of the contract, and the English sentence of a contract has a part for it.
+\end{definition}
+
+\section{What IsAt means}
+
+The read accessor of the same vector promises \texttt{specs.IsAt self.now index result.now}. The word \texttt{IsAt} is defined in the crag's specifications, and is an abbreviation, so the contract can look through it. A reviewer who wants to know what the accessor promises has to find that definition and read it. The skill's table of how clauses see values says that a vector is a list and an index gives \texttt{get\_elem? xs i $\equiv$ Some v}; the word \texttt{IsAt} is the repository's name for that statement, written once and used in the contracts of both accessors.
+
+The exercise generalises. Almost every word in a contract that is not a logical connective is a name defined in \texttt{specs/}, and the reviewer's first move is to unfold the names until what is left is about lists, numbers and the built-in propositions. A name whose definition cannot be found is a warning sign; a name whose definition is shut, without a lemma about it, is a warning sign of a second kind. The repository's guide recommends reading the contract, then \texttt{specs/}, then what they import from \texttt{lemmas/} \sref{A guide to Rattle}{Rattle, guide}. That order is the order of unfolding.
+
+\section{The stack's two clauses}
+
+The vector's removal function has two clauses whose names describe cases, and the names are worth copying as a style. Its first clause is named \texttt{if\_empty}. Read it aloud: if the vector is empty, the result is \texttt{None}, the old vector was empty and the new vector is empty. Its second clause is named \texttt{otherwise\_last}, and it begins with a binder \texttt{(last : T) →}. Read it aloud: if the result is \texttt{Some last}, the old vector was the new vector with \texttt{last} appended. Together: "it removes and returns the last element, and returns nothing when the vector is empty, leaving an empty vector in either case".
+
+The two clauses are a good model because they cover the result's two shapes and the vector's two states at once. A clause that said only "the result is the last element" would leave the empty case open. A clause that said only "the vector gets shorter" would allow returning any element. A reviewer can test the pair by asking whether a function that always returned \texttt{None} would satisfy them; it would not, and the sentence says why.
+
+\begin{example}[Empty and not-empty]\label{exm:13-pop}
+A reviewer reads \texttt{if\_empty} and \texttt{otherwise\_last} aloud as one sentence, then asks what a wrong implementation would have to do to satisfy them. An implementation that dropped the last element without returning it would fail \texttt{otherwise\_last} when the result is \texttt{Some}; an implementation that returned \texttt{None} on an empty vector but changed the vector would fail \texttt{if\_empty}'s claim that both states are empty. The clauses leave no room for either mistake.
+\end{example}
+
+\section{An invariant, read aloud}
+
+The loop invariants of the vector's application are a paragraph in the same English. The application builds a tree and sums its leaves under the condition that the sum fits in a byte, and its proof file states the invariant of the loop that walks the children.
+
+\rattlelisting{vec-invariants}
+
+The invariant named \texttt{loop-index} reads: the total so far, plus the sum of the children from the index onward, equals the sum of the whole tree. The measure named \texttt{loop-index-measure} reads: the number of children after the index, which decreases by one on every turn. Together they are the two facts a looping proof needs: a fact that holds at the top of the turn and explains why the answer at the end is right, and a number that goes down and explains why the loop cannot go on for ever.
+
+A reviewer should notice the second field especially. A total function's loops need a measure, and the measure is the part of an invariant that a reader can check against the loop's increment by inspection. The listing's measure subtracts the index from the length of the children list, and the loop in the application adds one to the index. A change that made the loop count downward would need a different measure, and the build would say so.
+
+\begin{definition}[Invariant, read aloud]\label{def:13-invariant}
+Reading an \textbf{invariant}\idx{invariant} aloud is writing it as two sentences: "at the top of each turn, \texttt{I} holds", and, when the loop must end, "the number \texttt{M} is a natural number that decreases on every turn". The first is the fact the loop carries, and the second is the reason it stops.
+\end{definition}
+
+\section{The reasons a reading goes wrong}
+
+Five traps account for most wrong readings of the repository's contracts. The first is a pattern that binds instead of comparing: the threat model's \texttt{Some LIMIT} matches any \texttt{Some}. A reader should translate a clause's binder names one at a time and ask whether each was meant to be a constant. The second is the difference between an equality of models and an equality of representations: the triple bar in a clause is equality of mathematical values, and a byte and a natural number are the same kind of mathematical value. The third is the direction of an implication: \texttt{A → B} says if \texttt{A} holds then \texttt{B} holds, and a sentence that reads it as causality is reading something else. The fourth is the order of \emph{quantifiers}\idx{quantifier}: \texttt{(i : ℕ) → result $\equiv$ Some i → ...} says every index that the result names has the property, whereas \texttt{result $\equiv$ Some i → (i : ℕ) → ...} would be a different and usually ill-formed sentence because \texttt{i} occurs before its binder. The fifth is the shape of a conjunction: \texttt{×} is and, and a flat triple is one triple, not a pair of nested pairs, so a clause that appears to say "both" may be saying "all three at once".
+
+A sixth trap belongs to the marks rather than the clauses. A total function does no input and output, because a system call may block. A reader who turns \texttt{\#[total]} into "it ends, and it may still print" has turned it into the wrong sentence; the word for the function that may print is \texttt{\#[unconfined]}, and it claims nothing about ending.
+
+\begin{example}[A wrong reading, corrected]\label{exm:13-find}
+The skill's \texttt{find} function \sref{Writing and proving Rattle}{Rattle, skill} returns the index of a key in a list, with two named clauses. The \texttt{hit} clause says that if the result is \texttt{Some i}, then every index that the result names points at the key: formally, for every natural \texttt{i}, a result of \texttt{Some i} implies the element at \texttt{i} is \texttt{Some key}. A first reading often forgets the universal quantifier and writes "the result is the index of the key", which is true but weaker: it says nothing about whether the returned index actually holds the key. The quantified reading is the one the clause says, and the one a reviewer must check the code against.
+\end{example}
+
+\begin{warning}
+The English sentence is not part of the proof. A reviewer who finds a sentence that says what the code does has done half the job; the other half is finding a sentence that says what the user needs. The repository's issue on reviewing specifications \sref{Some problems with the language and its purpose, mainly around reviewing specs}{anthropics/rattle, issue 24} argues that this second half is the hard one, and the book's Chapter~\ref{ch:26} returns to it with the issue's two experiments.
+\end{warning}
+
+\section{Testing the sentence, not the code}
+
+A reviewer who has written the sentence can test it without a compiler. The move is the reverse of the variants the repository keeps for its test programs: instead of breaking the code and seeing whether the contract notices, the reviewer imagines an input and asks what the sentence permits and what the code must do. If the sentence permits an outcome the user would call a bug, the sentence is too weak, and the reviewer has found the thing no proof can find.
+
+This is the habit the book wants to leave with a reader: a contract is a sentence in a language that does not blush, and the reviewer's job is to blush on its behalf. Every chapter of Part V applies the habit to a program the repository ships, and every chapter of Part VI applies it to a program a model writes. Neither can be delegated to the checker, because the checker has never used the program.
+
+\begin{withai}
+Give the model a contract and ask for the English sentence in the four parts, one sentence per clause, and then ask which input would satisfy the sentence while being a bug for the user. A model that produces the sentence and no counterexample is only half done; press it for the counterexample, because the counterexample is the review.
+\end{withai}
+
+\begin{alonebox}
+Take a clause from any program of the repository, not from this chapter. Write the sentence in four parts. Then write the one implementation that satisfies the sentence and would be wrong for the user. If you cannot write one, the clause is stronger than you thought; if you can, you have done the reviewer's work.
+\end{alonebox}
+
+\begin{takeaway}
+Reading a contract means writing the sentence it makes: given the preconditions, the function returns the result and leaves each borrowed argument in the state described, stopping exactly as its marks allow. The traps are binders that bind, implications read backwards, quantifiers in the wrong place, and marks turned into promises they do not make.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:13.1} Give the four parts of a sentence for a contract, and say which clause of the contract supplies each.
+\item \label{ex:13.2} Read the two clauses of the mutable accessor aloud as one sentence.
+\item \label{ex:13.3} The first clause of the removal function is named \texttt{if\_empty}. What does a reviewer check that the name does not say?
+\item \label{ex:13.4} Translate the two fields of the vector's loop invariant into English.
+\item \label{ex:13.5} Write an implementation of the skill's \texttt{find} that would satisfy a first, unquantified reading of its \texttt{hit} clause but would not satisfy the clause as written.
+\end{exercises}

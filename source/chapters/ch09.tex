@@ -1,0 +1,116 @@
+\chapter{Types, Traits, and the Folders of a Crate}
+\label{ch:09}
+\chapterlead{A Rattle crate is a small folder with four places to put things. This chapter walks the folders, the build rule and the type system that fills them, and ends with what the standard library provides and what the repository says is still missing.}
+
+\section{The four folders}
+
+The guide gives the layout of a crate in one table, and the table is the first thing a reader should see when opening a new project. The code and its contracts live in \texttt{src/}, in files ending in \texttt{.rt} for Rattle and \texttt{.rs} for Rust-dialect code without contracts. The definitions that the contracts use live in \texttt{specs/}, written in AnTT. The proofs live in \texttt{proofs/}, also in AnTT. The proofs that other crates may import live in \texttt{lemmas/}. A \texttt{BUILD.bazel} file at the crate's root holds a \texttt{rattle\_library} or a \texttt{rattle\_binary} rule, and the rule's name is the crate's name.
+
+The separation of the four folders is the feature of the language a beginner will value most once a project grows. Code, meaning and argument live in different rooms, and each room has a different reader. A person reading a crate to learn what it promises reads the contracts and the \texttt{specs/}, and whatever those import from \texttt{lemmas/}; the proofs need not be read, because the checker reads them. The reference puts the rule in a single sentence: you needn't read \texttt{proofs/}, since AnTT checks them \sref{Rattle reference}{Rattle, reference}.
+
+\section{The build rule}
+
+A crate is built by Bazel, and the rule in its \texttt{BUILD.bazel} says what kind of crate it is. The guide's example is a binary that depends on the standard library.
+
+\rattlelisting{guide-crate-bazel}
+
+The name of the rule is the name of the crate, up to the first dot in the target's name, so a second rule for the same proved source needs a name like \texttt{NAME.o3}. The crate's root is \texttt{src/main.rt} or \texttt{src/lib.rt}; by default every rule in a package takes that package's \texttt{src/}, \texttt{specs/} and \texttt{proofs/}, so a library and its binary need separate folders. The reference's table of attributes is longer than a beginner needs at first, but four entries repay the reading before the first project.
+
+The first is \texttt{deps}: the crates this one uses. The second is \texttt{proved}: setting it to \texttt{False} skips the proofs of this crate and of every crate below it, and a proved crate may not depend on such a crate. The third is \texttt{o3}: a binary rule with it produces an optimized executable, and \texttt{whole\_program} beside it optimizes all the crates as one. The fourth is \texttt{axioms}: the axioms the crate's specifications and proofs may use, which the reader met in Chapter~\ref{ch:04} and will meet again in Chapter~\ref{ch:17}.
+
+\begin{definition}[Crate root and build rule]\label{def:09-root}
+The \textbf{crate root}\idx{crate root} is the file \texttt{src/main.rt} or \texttt{src/lib.rt} that the build compiles as the crate. The \textbf{build rule} is the \texttt{rattle\_library} or \texttt{rattle\_binary} entry in \texttt{BUILD.bazel} that names the crate, lists its dependencies, and carries the attributes that decide how it is proved and compiled.
+\end{definition}
+
+\section{What the crate's root can say}
+
+A crate's root file may begin with attributes that apply to the whole crate. The one a reader meets first is \texttt{\#![dialect(Rust)]}, which puts the crate in the dialect of Chapter~\ref{ch:05}. A crate that uses only that attribute and a \texttt{main} with no clause is unconfined: its functions may do input and output anywhere. A library that wants confined code should avoid that combination, and the reference gives the workaround of a plain root with \texttt{mod all; pub use all::*;} and the dialect attribute in the module below.
+
+Two more attributes set the default marks for the crate's functions. \texttt{\#![total]} says that every function in the crate is total unless it opts out, and \texttt{\#![never\_panics]} says that none of them panics. A function opts out of a total crate with \texttt{\#[partial]}, even \texttt{main}; a type can opt out for its derives. The reference's note is precise: on a generic function, a mark assumes the same of its bounds' methods, including methods the function never calls, and a function that calls none can write \texttt{total\_if \{ ⊤ \}} in place of the mark so that its callers need not show anything of them.
+
+A crate may also list the targets it supports, as in \texttt{\#![targets("x86\_64-linux")]}. Without the line a crate still builds for that target, but its goals have to hold for a thirty-two-bit \texttt{usize} as well. The repository's crates that cast or shift large values add the line; the crates whose goals are about lengths that fit either width do not need it.
+
+\section{Types, generics and traits}
+
+The type system is the familiar one from Rust: structs with named fields, enums with variants, pattern matching, generics, traits, closures and \texttt{async}. Three differences are specific to Rattle and worth stating early. A type may have ghost fields and a ghost implementation of the model trait, which exist only for proofs and are read in Chapter~\ref{ch:08}. A trait may have ghost members, which its clauses name and each implementation defines. And a type may implement a trait more than once, since any crate may add a named implementation such as \texttt{impl Ord for Point as ByX}; the repository calls them named impls and has a test program for them.
+
+Two other rules complete the picture. A hand-written \texttt{PartialEq} or \texttt{Ord} implementation has to prove that it is lawful, for example that an order is transitive; the specification goes in \texttt{specs/Impls.antt} and the proofs in \texttt{proofs/Impls.antt}. Closures have contracts too, so calling a closure means proving its \texttt{requires}, and a bound of \texttt{Unconditional} accepts only closures that can always be called. Neither rule appears in a first crate, and both matter when a first crate grows a map or a sort.
+
+\begin{definition}[Trait with ghost members]\label{def:09-trait}
+A \textbf{trait}\idx{trait} is a named collection of methods and ghost members that a type may implement. A ghost member is a definition that exists only in contracts and proofs, such as the \texttt{value} of the score trait in Chapter~\ref{ch:08}, and a generic function's clauses may name it.
+\end{definition}
+
+\section{The standard library and its shelves}
+
+The standard library is split into crates that stack on one another, and the READMEs of \texttt{core} and \texttt{std} explain the shelves. \texttt{core} is the library that every crate gets: what the language needs, and whatever needs no heap. It has no operating system behind it, no lock, no thread local and no heap; its one system call is a panic's report, which a platform may leave doing nothing. \texttt{Box} and \texttt{Vec} are in \texttt{alloc}. \texttt{Arc}, input and output, and threads are in \texttt{std}, which sits above \texttt{os} and \texttt{heap}.
+
+\begin{snapshotbox}
+The standard library's own summary of its big ideas is short and states the contract of the allocator, the treatment of system calls and the rules for locks in one page. It is the document to keep open while writing a first program that allocates or prints.
+\rattlelisting{std-ideas}
+\end{snapshotbox}
+
+A program that uses the standard library lists it in its \texttt{deps} and so gets its prelude; a program has to list it even if only a dependency uses it, since the prelude gives it an allocator. The default allocator has thread locals, and the link keeps those even in a program that starts no thread. A reader who wonders why a program with no threads has a thread local now has the answer.
+
+The \texttt{core} README is also the best introduction to the notation that contracts use for ownership. Its table has a row for \texttt{x.now}, a row for \texttt{x.old} and \texttt{x.new}, a row for \texttt{total\_if} and \texttt{panics\_only\_if}, a row for the lock limit, and rows for the ownership clauses of unsafe code. The book prints a later chapter's reading of two of those rows; a reader who wants the whole table should read it in place, since the table is the dictionary of the notation.
+
+\section{Generic code without monomorphization}
+
+A reader who knows Rust expects a generic function to be copied for each type it is used at. Rattle treats that as an optimization rather than a rule. The guide says the compiler is free to compile a generic function once and pass in its types' sizes and methods at run time, in a way it compares to Swift, or to specialize the function for particular types, as Rust does. Either way, the function is verified once for every type that satisfies its bounds. That is why a trait method's contract can mention the trait's ghost member: the proof is about the bound, not about a particular type.
+
+The freedom has a cost that the guide states in the same paragraph. Since generic code may lay out its types at run time, it can abort if a type is too large, contains itself or nests too deeply. The default depth limit is 128, and a build can change it with a flag; the reference adds that a smaller limit makes a claim say less, because more types are then too deep. Every type has a size, and \texttt{str}, \texttt{[T]} and \texttt{dyn Trait} are not types at all: pointers like \texttt{\&[T]} and \texttt{Box<dyn Trait>} are two-word library structs, and a generic item accepts them only if it explicitly supports them. The \texttt{core} README describes the attributes by which a library says what a pointer type's form is, and a programmer who writes a generic collection will meet the question the first time a slice is passed to it.
+
+\begin{definition}[Monomorphization]\label{def:09-mono}
+\textbf{Monomorphization}\idx{monomorphization} is the compilation of a generic function separately for each type it is used at. Rattle treats it as an optional optimization: a function may instead be compiled once with its types' sizes and methods passed at run time, and it is verified once for all types that satisfy its bounds.
+\end{definition}
+
+\section{Trait laws and other contracts of the second year}
+
+Three features of the language do not appear in a first crate and matter in the second. The first is a trait law: a hand-written \texttt{PartialEq} or \texttt{Ord} implementation has to prove that it is lawful, and the specification and the proofs live in fixed files of the crate. The second is a named implementation: a type can implement a trait in more than one way, and any crate can add one, as in \texttt{impl Ord for Point as ByX}. The third is a bound on a closure: a function that calls an \texttt{F: Fn(u8)} has to prove the closure's \texttt{requires}, and a bound of \texttt{Unconditional} accepts only closures that can always be called.
+
+The repository's prose about these features is honest about their difficulty. The skill's list of what to copy maps trait laws to the \texttt{orders} test program, and warns that closure contracts are one of the places where a Rust habit fails. A beginner should read them as a sign that the language is general: the same machinery that proves an addition does not overflow also proves that an ordering is transitive, because both are obligations of the same kind.
+
+\section{How a crate grows}
+
+A crate that has one function grows into a crate with a library, a binary and tests in a pattern the reference describes. A library and its binary need separate folders, because every rule in a Bazel package takes that package's three source folders by default. A crate that only tests use goes in \texttt{test\_deps}. Test functions are written with the \texttt{\#[test]} attribute and are proved like any other function, by every build of a proved crate, unless the rule lists their module in \texttt{unproved\_tests}. The runner's README has the details, including how a test writes an assertion about input and output.
+
+The working command changes with the shape of the crate. \texttt{bazel run //PACKAGE:NAME.dev} rechecks only what changed; \texttt{NAME.tests.dev} runs the tests' dev build; a normal build of the package remains the only thing that produces a verdict. A reader can keep a small crate to a few seconds per check, which is what makes the loop of Part IV possible: edit, run, read the open goals, answer one, run again.
+
+\begin{example}[A library and its application]\label{exm:09-two}
+The repository's \texttt{vec} test has a library crate that defines a growable array and an application crate that uses it to build a tree. The application has a \texttt{main} whose contract says the last sum is 33, a proof file with the loop invariants of the tree's own method, and a build rule with the library as a dependency. The library's proof was checked once; the application's proof uses the library's contracts, and the guide's remark that a function is proving its own obligations from its callees' promises is visible in the arrangement.
+\end{example}
+
+\section{What is missing}
+
+The guide ends with a list of what the snapshot does not have, and a beginner should read it as the shape of the language's frontier. There is no \texttt{static mut}, no \texttt{union}, no \texttt{repr(packed)}, no \texttt{repr(C)} on enums, no inline assembly block in the ordinary sense, no \texttt{core::arch} and no \texttt{include\_bytes!}. There are no procedural macros, no build scripts and no package manager. The library has most of the usual types but lacks their rarer methods and cannot start a process; the Linux module has only some system calls and no memory mapping or asynchronous ring. All but a few modules of the library are proved safe, but most have no functional contracts yet, so nothing can be proved about what some iterators yield. Foreign calls take their contracts as axioms, and no theorem covers the resulting executable. Some safe code still needs a proof by hand. Very large functions can exceed the checker's step limit. And an executable carries function names but no line tables.
+
+\rattlelisting{guide-missing}
+
+The list is long, and the right response to it is not disappointment. A research preview that names its frontier is easier to use than one that hides it, because a beginner can choose a task inside the frontier and finish it. The tasks this book asks for are chosen that way: functions whose contracts are about numbers, lists and sizes, in crates with no threads and no foreign code, until Part V shows what the larger programs look like.
+
+\begin{example}[A crate in four folders]\label{exm:09-crate}
+A crate for a sifting operation has a \texttt{BUILD.bazel} that names it a library depending on \texttt{std}; a \texttt{src/lib.rt} with two functions, one that keeps the items below a limit and one that finds a key; a \texttt{specs/Lib.antt} that defines the word \texttt{below} used by a contract; a \texttt{proofs/Invariants.antt} with the two loops' invariants; and a \texttt{proofs/Lib.antt} with a default tactic and one lemma. Five files, four folders, one crate.
+\end{example}
+
+\begin{warning}
+There is no package manager. A crate is a Bazel package with a rule, and a reader who expects a manifest and a registry will not find one. The guide names the absence as a missing feature rather than a design position, and the book's first project should be one crate in one module.
+\end{warning}
+
+\begin{withai}
+Ask the model to lay out a crate for a small task in the four folders and to write the header of its build rule. Then ask which attribute would stop the proofs from being checked, and why a proved crate is not allowed to depend on the result. A model that answers "Cargo.toml" has not read the repository; a model that answers with a Bazel rule and the attribute \texttt{proved} has.
+\end{withai}
+
+\begin{alonebox}
+On paper, lay out a crate for something you have written. Put a name on each of the four folders, one function in \texttt{src/}, one definition in \texttt{specs/}, one invariant in \texttt{proofs/}, and the rule in \texttt{BUILD.bazel}. The exercise is the map you will use in Chapter~\ref{ch:28}.
+\end{alonebox}
+
+\begin{takeaway}
+A Rattle crate has four folders: code and contracts, specifications, proofs, and lemmas, with a Bazel rule that names the crate and decides how it is proved. Its type system is Rust's with ghost fields, ghost trait members and named implementations, and its standard library is split between a core with no heap or system and a standard library above it.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:09.1} Name the four folders of a crate and say what a reader of the crate needs from each.
+\item \label{ex:09.2} What does a \texttt{rattle\_binary} rule name, and what does the attribute \texttt{proved = False} do to the crates below it?
+\item \label{ex:09.3} Why does a crate without \texttt{\#![targets("x86\_64-linux")]} have harder obligations about an index?
+\item \label{ex:09.4} Where do the decrees about a hand-written ordering live, and what are they for?
+\item \label{ex:09.5} Name three things the guide says are missing from the snapshot, and say why a first project can avoid all three.
+\end{exercises}

@@ -1,0 +1,90 @@
+\chapter{A Vector and a Queue}
+\label{ch:18}
+\chapterlead{Part V turns from how a proof is written to what the repository's own programs prove. This chapter reads two of them: a growable array whose contract sees a list, with a generic application that builds a tree, and a queue whose claim crosses threads and a closure behind a lock.}
+
+\section{The programs of Part V}
+
+The repository ships a folder of programs that are ordinary source and whose mains carry claims \sref{The programs}{Rattle, programs README}. Each has variants that must not prove, and a script checks that each variant fails for its own reason and that a harmless edit in the same place still proves. The folder is the repository's answer to the question a reader asks at the end of Part IV: what does a proof look like when it is a whole program? The guide's advice is to start with a program's main, whose contract is its claim \sref{A guide to Rattle}{Rattle, guide}.
+
+This chapter takes the vector first, because its contract is the shortest list a beginner has read since the running example, and its code is unsafe code that the compiler proves. Then it takes the queue, which adds a thread, a lock and a closure, and whose claim is about what a value ends up as on another thread.
+
+\section{The vector}
+
+The vector crate is a growable array, and its first comment says how contracts see it: a contract sees it as the list of its elements. The struct has three fields, a non-null buffer pointer, a capacity and a length. The type does not implement any trait by hand to say what it owns; it implements the shared trait for ownership, which is where its model lives. The implementation is marked unsafe, because the type owns raw memory, and it declares four ghost facts: that its value is a list of elements, that the list is decoded by the shared decode function, that the agreement condition is true, and that its definition is the definition of the MIR's list. A byte reader does not need to know the shared trait yet; it is enough to see that the type's contract is a list, and that the four facts are the proof that the type behaves as that list.
+
+The methods are six: \texttt{new}, \texttt{len}, \texttt{push}, \texttt{pop}, \texttt{at} and \texttt{at\_mut}, and every one of them is marked total. The mark says that the function does not panic and that it terminates if no thread is starved. The first two contracts are one line each: the new vector is the empty list, and the length is the length of the model's current value. The next two say how the list changes. The clause on \texttt{push} says that the new value is the old value with the pushed item appended; the clauses on \texttt{pop} say what happens in the two cases, and they are the listing worth reading first.
+
+\rattlelisting{vec-pop}
+
+The contract has two clauses with names, \texttt{if\_empty} and \texttt{otherwise\_last}. The first says that if the result is none, then the old value and the new value are both the empty list. The second introduces a name for the last element and says that if the result is that element, then the old value is the new value with it appended. A beginner should notice that the two clauses are sugar for one specification, a point Chapter~\ref{ch:12} made with the statement language: the names are for the reader, and the proof sees one predicate over the two cases. The second clause's pattern is an implication from a binder; the name binds the last element, and the rest of the clause is the claim about it.
+
+\begin{definition}[Model of a value]\label{def:18-model}
+A \textbf{model}\idx{model} of a type is the mathematical value that contracts use to stand for it. A vector's model is a list; a type declares its model with a ghost value and a function that computes the model from the fields, and the contract's \texttt{self.now}, \texttt{self.old} and \texttt{self.new} are the model's value at the three times.
+\end{definition}
+
+\section{now, old and new}
+
+A reference needs a way to talk about change, and the guide gives it in one example. For a shared reference \texttt{x.now} is the value that it points to; for a mutable reference \texttt{x.old} is the value before the call and \texttt{x.new} is the value when the borrow ends. The push contract is the guide's example of the three words in one line.
+
+\rattlelisting{guide-now}
+
+The clause says that the new value is the old value with the item appended. The words are not magic and they are not time travel: the contract is a statement about the state when the call begins and the state when the borrow ends, and the names are how a statement mentions both in one sentence. A reader who has used a contract from the outside has met the same three words on the caller's side, where the caller's \texttt{now} becomes the callee's \texttt{old} and the callee's \texttt{new} becomes the caller's \texttt{now}. The guide adds the limits a clause never rules out: running out of stack, and running out of heap unless a limit is given.
+
+The vector's methods show the same words in their harder uses. \texttt{at} takes an index and requires that the index is below the length of the current value, and its contract says that the result is the element at that index. \texttt{at\_mut} requires that the index is below the length of the old value, says that the result's old value is the element at the index, and then says that the new value of the vector is the old value with the element replaced by the result's new value. The last clause is the one a beginner should read twice. The vector gets back whatever the caller leaves behind the reference, which is what a mutable borrow of an element means, and the clause that says so is the type of the proof the caller will need.
+
+\section{The invariant and the model}
+
+The second listing from the guide introduces the other half of a type's contract, the one that makes a type's promise hold for every value of the type.
+
+\begin{snapshotbox}
+The guide's example of an invariant and a model: a ghost field that only proofs see, and the function that says what the contract's natural number is.
+\rattlelisting{guide-invariants}
+\end{snapshotbox}
+
+The example is a struct that wraps a byte and promises that the byte is even. The promise is written as a ghost field\idx{ghost field}, a field that exists only in proofs. Code that creates or modifies the value has to prove the field's statement, and any code that has the value may assume it. The model gives the type a mathematical value, here a natural number, and the function that computes the model from the fields is the identity on the byte. That is why the constructor can simply say that its result is zero: the model of the result is zero, and the invariance is proved by the same line. The guide says the example leaves two goals, which the default tactic proves.
+
+The pair of ideas is the answer to a question a beginner asks about the vector: what stops the vector's length from being larger than its capacity? The ownership trait\idx{ownership trait} is the type's promise in the logic's terms. The answer is a type invariant, but not of the vector alone; it is the agreement and definition facts of the ownership trait, which the type's contract says it keeps. The trait is the shared library's ownership predicate, the one that says what a value of a type owns in separation logic. A type that owns raw memory says so by implementing the trait, and the two ghost functions that decode and define the model are the bridge between the type's fields and the list the contract names. A reader who wants the full statement should read the guide's section on invariants and models and the reference's page on traits; the chapter's account is enough to read the vector's six contracts.
+
+\begin{example}[Reading the push clause]\label{exm:18-push}
+A caller holds a vector whose model is the list of two items and calls push with a third. The caller's obligation is the vector's precondition, which is empty; the callee's clause says that after the call the model is the old list with the third item appended. The caller's postcondition can therefore use the fact that the vector holds three items in that order. The clause is true of the implementation because the implementation appends in the one case where there is room and reallocates in the other; the reallocation is the unsafe code, and its proof is the ownership trait's.
+\end{example}
+
+\section{The application and its loop}
+
+The vector crate has an application beside it, and the application's first comment states its subject: a node's clone and a vector's clone call each other, though the vector was compiled and proved first. The node has a byte and a vector of children, and a clone that is total and says that the cloned value equals the original. The node's constructor says that its result is the node with that value and no children, and its sum method requires that the specification's sum is below 256 and says that the result is that sum. The main builds a tree of three nodes, clones it, pushes a subtree into the copy, writes to the copy's grandchild, and returns the sum of the tree plus the sum of the copy. The claim is that the result is 33, and the comment in the body says what the reader should notice: writing to the copy leaves the original as it was.
+
+The invariants file shows how a loop in that application is proved. The sum method's loop has an invariant named \texttt{loop-index}, which says that the running total plus the sum of the remaining children equals the sum of the whole, and a measure named \texttt{loop-index-measure}, which is the number of remaining children. The file names the loop's size functions as abbreviations, one for the drop glue, one for the clone and one for the sum, and the invariant is a record with a field for the invariant and a field for the measure. The names of the fields are the goal names that the compiler generated: the invariant is proved at the loop's start, kept by each turn, and used at the end; the measure is what proves the loop ends.
+
+A reader should notice how little of the application is about arithmetic. The sum is the specification's sum, the clone is the specification's clone of a tree, and the invariant compares the two. The vector's contract did the work of saying what the children are, and the application's contract speaks only about the tree. The chain from the application's claim to the vector's list is the chain of models that the guide's chapter described: each type's model is another's specification.
+
+\section{The queue}
+
+The queue is the test of the three things a vector never touches: threads, a lock, and a closure behind a trait object. Its main's comment states the whole trick: a mutable reference goes into a dynamic closure behind a lock, is split by a crate that the queue never saw, and ends on another thread; main still knows the final tree. The program is never to panic, and its claim is that the result is 15.
+
+The comment is worth unpacking one clause at a time. A dynamic closure is a value behind a trait object, so the closure's type is not known to the queue. The closure is stored behind a lock, so moving it to another thread is a proof about the lock's level and the value it guards. The split is done by a crate that the queue never saw, which is a fact about the proof being modular: the crate that splits knows only the contracts of the shared library. And the mutable reference ends on another thread, so the borrow's lifetime is a fact about threads, not just about the call stack. The program's own proof files have a tree of directories, one for the application and one for the tasks, and their names are the vocabulary of the claim: the queue, the run, the spawn, the steps, the log and the shim.
+
+The program is in the tests folder for a reason that the programs document states in a table row: the queue shows a mutable reference inside a dynamic closure behind a lock, exits with 15, and must not prove when the author forgets to spawn a task. The last entry is the example a reviewer should study. A queue that computes the right number without spawning the task may satisfy an ensures clause that only names the number, and the variant exists to show that the proof refuses the program that forgets the thread. The claim that the result is 15 is therefore a claim about the thread's work having happened, not only about the arithmetic.
+
+\section{What the two programs teach}
+
+The vector and the queue are a pair in the way the running example and the programming language are a pair. The vector shows a proof where the interesting part is a data structure's contract and a loop over its contents. The queue shows a proof where the interesting part is the movement of a value across a thread and through a trait object. Both are ordinary programs, with imports, modules, tests and build files, and both have variants that must fail. A beginner who can say why the vector's pop has two clauses and why the queue's variant must not prove has read Part V's first chapter.
+
+\begin{withai}
+Ask the model to read the vector's \texttt{pop} contract and write the one predicate that the two clauses are sugar for, including the case where the vector is empty. Then ask it to say which of the two clauses the implementation's proof uses in each branch. A model that returns the two clauses unchanged has not understood the statement language; a model that writes the predicate has.
+\end{withai}
+
+\begin{alonebox}
+Take the push contract and write, in one English sentence, what a caller must know before the call and what it may assume after. Then do the same for \texttt{at\_mut}. The two sentences are the whole of what a person needs to use the vector without reading its unsafe code.
+\end{alonebox}
+
+\begin{takeaway}
+A vector is proved by giving it a model, a list, and an ownership predicate that connects its raw fields to that model; its methods' contracts talk about the model's value at three times. An invariant is a ghost field that verified code keeps and may assume, a model is the value contracts see, and the queue shows that a claim about a thread's result is a claim about the thread having run.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:18.1} What are the two clauses of the vector's pop contract, and what single predicate are they sugar for?
+\item \label{ex:18.2} What is a model of a type, and what three words does a contract use to speak about it?
+\item \label{ex:18.3} What does a ghost field of a struct say, and which two parties may do what with it?
+\item \label{ex:18.4} The queue's entry says it must not prove if the author forgets to spawn a task. Why is that an important property of the proof rather than a detail?
+\item \label{ex:18.5} The vector's \texttt{at\_mut} clause says the vector gets back whatever the caller leaves behind the reference. Explain why that clause is what a caller of a mutable borrow needs.
+\end{exercises}

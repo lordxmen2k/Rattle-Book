@@ -1,0 +1,19 @@
+\begin{solution}{ex:23.1}
+The first stage builds the proof assistant with Cargo, trusting the production implementation of the assistant in Rust. The second uses the assistant to run a small Rattle compiler written in the proof language, with a reference front end and a simple verified backend, which compiles the real compiler's source. The third lets the compiler rebuild itself several times, ending with two optimised builds that must match byte for byte.
+\end{solution}
+
+\begin{solution}{ex:23.2}
+Because it statically links the proof assistant and is built without checking proofs. To avoid trusting it to check its own backend, the repository rechecks the backend's proofs with the proof assistant alone.
+\end{solution}
+
+\begin{solution}{ex:23.3}
+It skips all proofs and is the fastest way to iterate, and it also works without Bazel. The language folder warns that Rattle makes no guarantees for these builds, and that even safe code can corrupt memory.
+\end{solution}
+
+\begin{solution}{ex:23.4}
+Any two of: a project with prebuilt binaries, an installer and a container image built from the same commit; a tested container recipe for bootstrapping the compiler; a readiness check for whether a machine can run the bootstrap; a curated list of resources, guides and tools.
+\end{solution}
+
+\begin{solution}{ex:23.5}
+The language folder says Rattle only supports x86-64 Linux. The tracker request for macOS and other Unix-like systems is answered by advising a Linux virtual machine.
+\end{solution}

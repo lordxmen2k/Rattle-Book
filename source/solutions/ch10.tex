@@ -1,0 +1,19 @@
+\begin{solution}{ex:10.1}
+The function's parameters, under their own names; \texttt{result}, the return value in an \texttt{ensures} clause; \texttt{specs}, the crate's AnTT library; \texttt{types}, the generated definitions for the crate's types and constants; and the prelude, plus whatever a ghost block imports.
+\end{solution}
+
+\begin{solution}{ex:10.2}
+A \texttt{requires} proposition is proved by each caller that calls the function; nothing checks it at run time. An \texttt{ensures} proposition is proved by the function's own proof, about its return, and may be assumed by its callers.
+\end{solution}
+
+\begin{solution}{ex:10.3}
+\texttt{self.new $\equiv$ self.old ++ [ value ]}. \texttt{self.old} is the vector at the call, \texttt{self.new} is the vector when the borrow ends, and the clause says the latter is the former with the value appended.
+\end{solution}
+
+\begin{solution}{ex:10.4}
+The specification has to define what a sorted list is, in AnTT, in the \texttt{specs/} folder, and the contract names that definition. A clause cannot call the Rattle function that sorts, so the property has to be stated independently.
+\end{solution}
+
+\begin{solution}{ex:10.5}
+Because the terms of a contract say nothing about stack, and the guide states that a contract never rules out running out of stack. A bound on stack is a build attribute (\texttt{stack\_size}) rather than a clause, and it changes how the program is built rather than what it promises.
+\end{solution}

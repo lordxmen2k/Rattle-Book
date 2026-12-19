@@ -1,0 +1,98 @@
+\chapter{What Is Still Missing, and Checking a Pinned Book}
+\label{ch:30}
+\chapterlead{The last chapter gathers the repository's own list of what is still missing, reads its open questions as a research programme, and shows how to check this book against the repository it was written about, commit by commit and listing by listing.}
+
+\section{The list the guide keeps}
+
+Every part of the book has met a limit, and the guide's short list is the repository's own summary of the largest ones \sref{A guide to Rattle}{Rattle, guide}.
+
+\begin{snapshotbox}
+The guide's list of what is missing, in its own words: the language features, the library's contracts, verified foreign calls, complete proof generation, compile-time checks for generic types and debug information.
+\rattlelisting{guide-missing}
+\end{snapshotbox}
+
+The first entry is about the language: there is no mutable static, no union, no packed representation, no C representation on enums, no inline assembly expression, no platform-specific modules of intrinsics and no include of a file as bytes. There are no procedural macros, no build scripts and no package manager. The second entry is about the library: the usual types are there, but their rarer methods are missing, a process cannot be started, the system-call module has only some calls, and it has neither memory mapping nor the newer ring interface. The third is about contracts: all but a few modules of the library are proved safe, but most of it does not yet have functional contracts, so a reader cannot prove anything that depends on what some iterators yield. The fourth is verified foreign calls: a foreign function's contract is an axiom, and no theorem covers the resulting executable; a program that foreign code calls into needs its proofs turned off. The fifth is complete proof generation: the compiler cannot generate proofs for some safe code, and for some valid functions it generates a proof that does not check; very large functions and crates can exceed the checker's step limit. The sixth is compile-time checks for generic types: a type that is too large or nests too deeply may compile and then abort at run time, even in a verified program. And the seventh is debug information: executables have function names but no line or unwind tables.
+
+A reader should read that list as the answer to the question a beginner asks at the end of a first proof: why did the book not prove everything? The list is short, the items are concrete, and every one of them is a place where the next year of work is visible.
+
+\section{The open questions\idx{open question} as a research programme}
+
+The repository's README ends with a list of open questions, and the list is the most generous thing in the release: the authors state the problems they do not know how to solve \sref{The Rattle repository README}{Rattle, README}. The first asks whether the several mechanisms by which a statement can say that a function may panic, fail to terminate or make a system call can be unified in an effect system in the surface language. The second is the legibility question the book quoted in its chapter on review: how to make contracts readable by people who do not know the proof language, and how to design the default that leads a beginner into the right habit.
+
+The third question is the resource bound: the semantics model stack and heap overflow but do not provide a mechanism to rule them out, and the authors ask how resource bounds should look in contracts and how they should pass to the optimising backend. The fourth is liveness and timing: termination can be proved, but liveness and properties around timing and side channels cannot. The fifth is foreign calls: a C function's contract is an axiom and no theorem covers the executable, and the authors ask whether theorems can be composed across languages.
+
+The remaining questions are about reach. One asks what a language for high-assurance kernel development needs: a freestanding target, a model of the hardware, and assembly stubs that do not follow the calling convention. One asks how library crates should be proved across several targets and operating systems, since the implementation supports only one. One asks how verification scales from a single userspace process to theorems about large distributed systems. One asks how a project can adopt the language incrementally inside an existing Rust crate graph or alongside other ecosystems. And one asks about the toolchain and package management, since the current setup assumes a monorepo and provides no package registry.
+
+A reader who has followed the book can see how each question is a frontier of the same idea. The first three enlarge what a contract can say; the next three enlarge what a proof can cover; the last three enlarge who can use it. The book's advice is to pick one and read the repository's documents about it, because each question names the files where the work would start.
+
+\section{The limits gathered in one place}
+
+The chapter gathers in one paragraph the limits the book has met in its parts, so that a reader has the whole of them on one page. The repository is a research preview, not maintained, not accepting contributions and not security audited. It supports x86-64 Linux only, with no other target and no official binaries. Building the compiler takes four to six hours on twelve cores and thirty-two gigabytes of memory, and the tests take hours more with a hundred gigabytes of disk. The surface language has no defined semantics, so the front end is trusted. The proof assistant's kernel and elaborator are new, and its cache is its weakest part. The compiler's theorems do not strictly carry to the compiler executable, which statically links the assistant. A verdict does not show that a program gets anything done: one that overflows immediately meets its contract. A program with foreign calls rests on axioms, and a program that foreign code calls into has no proof. The library's functional contracts are incomplete, some safe code has no generated proof, and the known holes are written down in the threat model's two documents.
+
+A reader who wants a slogan for the book's position can have one: every claim is a claim under stated premises, and the premises are as much a part of the work as the claim. The book has spent thirty chapters making the premises visible. The list above is the shortest form of them, and a reviewer who reads it knows what the book does not promise.
+
+\section{How this book is pinned}
+
+A book about a repository that changes is a promise about a moment, and the book therefore states its moment. Every code listing and every quoted document in the book is taken from the Rattle repository at one commit, 3237c1496bb7566637d2bacf51c67d8c984d4e56, dated 17 December 2026 and licensed under the Apache License 2.0, with the copyright of Anthropic PBC. The repository carries one commit, with the message that it is an initial release. The snapshot was taken on 18 December 2026.
+
+The snapshot\idx{snapshot} is kept in the book's own repository, in a folder that holds the files the book quotes from, so the book can be built and checked without the network. A script fetches those files again from the commit if a reader wants to rebuild the snapshot. The script is a sparse checkout of the folders the book reads: the skills, the language documents, the examples, the first programs, the smaller programs, the dialect tests, the tests outside the crate, the core and standard libraries, the compiler's proving and backend documents, and the proof assistant's primer. A reader who runs it gets the tree at the commit, and a reader who compares the snapshot with the upstream repository at a later commit gets a diff of everything the book was written against.
+
+The book's own pipeline is three generators and three checks. The first generator builds the list of sources from a ledger file that records each source's authors, year, title, where it appears and its identifier; the second builds the code listings from a manifest that records each listing's key, the file it comes from and its first and last lines; the third builds the appendix that counts the listings and the programs. The checks are a per-chapter gate that enforces the shape of every chapter, a manuscript gate that enforces the book-wide rules, and a listing check that ensures the generated listings compile. Every listing is generated from the snapshot by line range and is never typed by hand. That is the book's answer to the question a careful reader asks about any book with code in it: where did this code come from, and how would I know if it changed?
+
+\begin{definition}[Pinned book]\label{def:30-pin}
+A \textbf{pinned book}\idx{pinned book} is a book whose quotations and listings are taken from a named revision of an external work, whose revision is stated in the book, and whose build can regenerate the quotations from a stored snapshot of that revision.
+\end{definition}
+
+\section{Checking a pinned book when the repository has moved}
+
+The repository will move. The book's promise is not that the repository stands still, but that a reader can check what the book said against the moment it said it. The method has five steps, and a reader can do all five with a terminal and an hour.
+
+Fetch the snapshot at the pinned commit with the script, or with a checkout of the commit if the repository is available. Compare the snapshot with the book's stored copy: a difference means the snapshot was edited by hand or the commit is not the one the book names. Run the three generators and compare their outputs with the files in the book's source tree: a difference means a listing or a source entry was edited after generation, and the manifest or the ledger is the place to fix it. Run the listing check and the manuscript gate: the first compiles every generated listing, and the second checks the chapters, the citations, the counts and the cross-references. And read the counts in the cover and the appendix: the number of sources, chapters and listings are generated from the ledger and the manifest, and a mismatch is a sign that a generator was not run.
+
+If the upstream repository has moved to a later commit and a reader wants to re-pin the book, the work is bounded by the same files. Update the commit in the snapshot's record and in the identity file of the book, fetch the snapshot again, run the three generators, and read the diff of the listings: each listing's header names its file and its first and last lines, so a change in the upstream file shows at once as a changed listing or a moved range. Then run the gates. A range that moved breaks the check, and the fix is to update the manifest's line numbers after reading the new file, not to widen the range until the check passes.
+
+The method has one honest limit. A pinned book can show that its quotations match its snapshot; it cannot show that the snapshot is the repository's only history, or that the commit is the only release. It can show that every cited title is in the ledger, but it cannot show that the ledger's readings are fair. Those are the same limits the book's chapter on review gave, one level up: the checker checks the term against the statement, and the sentence about the world is a person's.
+
+\section{What the book does not claim about the repository}
+
+The book's promise about its own accuracy should be stated as plainly as the repository states its limits. The book does not claim that the repository is finished, maintained or safe to use in production; its own documents say the opposite and the book has quoted them at every point. The book does not claim that the proofs it describes are the repository's proofs on the reader's machine: the book's own environment could not build the compiler, so every statement about what a program prints or what a build prints is the repository's claim, named in the text, and not a report of a run made here. The book does not claim that its readings of the guide and the threat model are the authors' intended readings; it claims that they are readings a careful beginner can check against the quoted lines.
+
+The book also does not claim that its count of chapters, sources and listings is a count of the repository's ideas. The counts are counts of the book's ledger and its manifest: fifty-one sources, thirty chapters and seventy-two listings, with the appendix's counts of files and programs generated from the same manifest. A reader who regenerates them gets the same numbers because they come from the same files. That is the only sense in which a book of this kind can be checked by a script, and the book has tried to make the sense clear rather than grand.
+
+There is a last thing the book does not claim, and it is the one a reader is most likely to assume. The book does not claim that a proof makes a program correct in every sense a user cares about. The repository's own threat model says a verdict does not show that a program gets anything done, that a proof does not rule out running out of stack, that a total program can still wait, that a contract about IO says nothing of what a file ends up holding, and that nothing here is a defence against a bug in the trusted code. The book's chapters have repeated those limits because they are the difference between a proof as a slogan and a proof as a tool. A reader who finishes the book with the checklist in hand has the tool; a reader who finishes it with a slogan has the line the repository's threat model was written against.
+
+\section{Who made the repository}
+
+The book's last duty is to say whose work it is reading. Rattle and AnTT were created at Anthropic by Sujay Jayakar, Ben Driscoll and Rohan Yadav, and the repository and the proof assistant carry the copyright of Anthropic PBC. The repository is a research preview, published on 17 December 2026 and pinned by this book to its single initial commit; the code and the documents quoted in the book are taken from that repository under the Apache License 2.0, with the notices of the third-party work it builds on. The book's own readings, examples, sentence and checklist are the book's contribution, and where the book simplifies a document it says so; the repository's own documents remain the place where the language, the logic, the threat model and the examples are stated with authority.
+
+A reader who wants to pursue the subject should go to those documents with the book's map in hand: the guide for the language, the reference for the rules, the threat model for the premises, the by-hand and macro documents for the two subjects the guide leaves to their own pages, the two skills for the working loop, the programs and examples for the worked theorems, and the proof assistant's primer for the proof language. The book has quoted from all of them, and the pin makes the quotations checkable. The reader who checks them gets the last lesson of the subject: a claim is only as good as the sentence that states it and the premises that support it, and both are things a person can learn to read.
+
+\section{What a reader should take away}
+
+The book began with a test that passed and a specification that was too weak, and it ends with a checklist. The checklist is the one a reader can use for any proved program: state the promise, read the clauses back in English, read the definitions, read the axioms, look for the flags, break the body, and say what the proof does not say. The checklist is the book's answer to what a proof is for. A proof is not a substitute for a specification; it is the part of the work that makes the specification testable. A proof is not a substitute for a reader; it is the part of the work that leaves the reader a shorter thing to read.
+
+The repository's authors made one bet, and the book has quoted it: formal verification is a critical technology when models write most of the code. The bet may be right or it may be wrong, and the book does not have to settle it. What the book has tried to do is to give a beginner the parts of the bet that are ordinary work: the loop, the record, the invariant, the lemma, the specification, the checklist, the trusted base, and the pinned snapshot. Those parts are learnable at a desk, alone or with a model, and a reader who has learned them can read the repository's own documents without the book's help.
+
+\begin{example}[Checking one listing]\label{exm:30-check}
+A reader wants to check the book's claim that a listing comes from a given file at given lines. The reader opens the snapshot, finds the file, and reads the lines. The listing's header names the same file and the same first and last lines. If the reader then regenerates the listings from the snapshot, the generated file is identical, because the listing was generated from those lines. The three steps take a minute, and they are the whole of the book's claim about its code.
+\end{example}
+
+\begin{withai}
+Ask the model to read the open questions and choose the one that is closest to your own work, then ask it for the three files a project would start with to address it. A model that returns a generic research suggestion has not read the list; a model that names files and a first lemma has.
+\end{withai}
+
+\begin{alonebox}
+Run the five checks of the pinned book on this book's repository, and write down the first difference you find, if any. If you find none, write the one check you would add to the pipeline and why.
+\end{alonebox}
+
+\begin{takeaway}
+The repository's own list of what is missing and its open questions are the honest edge of the book's subject: incomplete language features, partial library contracts, foreign calls as axioms, incomplete proof generation, bounded resources and no debug information, with nine open questions naming the frontiers. The book is pinned to one commit, its listings are generated from a snapshot, and a reader can check that pin in an hour. The checklist for a proved program is the same at the start and at the end: statement, cases, definitions, axioms, flags, a broken body and a sentence about what the proof does not say.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:30.1} Name four of the guide's list of what is missing, and say which is about the library rather than the language.
+\item \label{ex:30.2} What does the repository's open questions list ask about effects and about contract legibility?
+\item \label{ex:30.3} What is a pinned book, and what does the book's snapshot contain?
+\item \label{ex:30.4} Describe the five checks a reader runs on a pinned book.
+\item \label{ex:30.5} What can a pinned book show, and what can it not show?
+\end{exercises}

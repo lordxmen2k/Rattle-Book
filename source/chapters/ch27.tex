@@ -1,0 +1,92 @@
+\chapter{Alone}
+\label{ch:27}
+\chapterlead{The same loop can be worked without a model. This chapter reads the library every crate gets, the boundary it admits, and a routine for a person at a desk: one function at a time, the specification in English first, the invariants before the answers, and an honest report of what is open.}
+
+\section{The loop without a model}
+
+Part VI read the repository's two skills as instructions to a model. The skills are files, and the loop they describe is the loop of a person too: write the specification, the code and the contracts; run the development build; read the output and copy the names; write every loop's invariant first; decide for each open goal whether it follows from the facts and either strengthen a contract or answer the goal; stop when the ordinary build exits zero. Nothing in the six steps depends on who is holding the pencil.
+
+What changes when the author is a person is the pace and the memory. A model can run twenty attempts in the time a person spends reading one error message, and a model does not grow tired of reading the same fact list. A person reads more carefully and remembers the design; a person also loses an afternoon to a field whose name was guessed rather than copied. The book's advice for the person alone is the skill's own advice with one addition: write down what you are doing. Keep a page per function with the goal's name, the fact it was missing, and the edit that closed it. The page is the report the skill asks a model to produce, and for a person it is the difference between a proof that is understood and a proof that was stared at.
+
+The rule about honesty is the same rule. Never get a pass by weakening a contract, strengthening a precondition, or turning the proof off, unless you were asked to; if a claim cannot be proved, say which goal is open and why. A person alone is both author and reviewer, and the temptation to change the contract is strongest when nobody is watching. The page per function is what the second person would have read.
+
+\begin{definition}[Boundary of a library]\label{def:27-boundary}
+The \textbf{boundary}\idx{boundary} of a library is the list of what its proofs cover and what they leave unproved, stated by the library's own document. A reader who has read the boundary knows which guarantees can be relied on and which are only patterns or tests.
+\end{definition}
+
+\section{The library every crate gets}
+
+The first library to read is the core library\idx{core library}, the one every crate receives. Its document opens with its scope: the library holds what the language needs and whatever needs no heap, the box and the vector live in the allocation library above it, and the concurrent reference count, the input and output and the threads live in the standard library above that \sref{core: the library every crate gets}{Rattle, core README}. The document's own summary of the library's big ideas is the best short course in how the repository's proofs are organised.
+
+\begin{snapshotbox}
+The core library's big ideas are the vocabulary of every proof in the repository: ordinary code, unsafe code that states what it owns, an allocator that lends blocks and issues rights, and privacy as the thing that keeps rights unforgeable.
+\rattlelisting{core-ideas}
+\end{snapshotbox}
+
+The first idea says the library is ordinary Rattle, with two files of declarations whose bodies are the operations of the intermediate representation, and the second of those files is public and all unsafe. The second idea is the one a reader should copy into their own work: unsafe code states what it owns. A type says what it owns by implementing the ownership trait, and a function says it in its starred clauses. That is the whole of the discipline the separation-logic chapter described, made into an interface.
+
+The third idea is the allocator's: an allocator lends each block and issues one right to free it, for that address, that size and that alignment, and a lemma proves what that rules out, such as a use after free. Nobody can forge a right as long as the implementation keeps its ledger hidden. The document adds the honest qualifier: privacy alone does not ensure that, because a client with a constant arena is told what its private ledger owns, though the authors know no way to forge a right from that. The fourth idea is the summary of what that buys: the heap is ordinary code with a proof.
+
+The library also says it needs no operating system: it has no heap, lock or thread local, its proof assumes no threads or mapping, and its one system call is a panic's report, which a platform may leave doing nothing. It does assume atomics. And the document says the boundary plainly: nothing links it into a kernel yet, since the only host is Linux. A reader who wants to know what the language's base promises now has the list.
+
+\section{Reading a contract in the library}
+
+The core document's table of contract notation is the page a person alone should keep open, because the same notation is the standard library's too. It gives the three words about references: what a shared reference points to is its now value, and what a mutable reference points to is its old value and its new value. It gives the two conditional marks: a function is total if the given condition holds, and panics only if the given condition allows, and a proof that those two clauses give all that a total mark would means a caller that needs no more proves nothing. And it gives the ghost quantities: the lock limit, the stages of thread-local destruction, the triples that bind a thread's account, and the second contract about the caller's own system calls, with its old and new log.
+
+A second table gives the notation for unsafe code: the starred clauses that take and give back ownership, the specification rows written by hand where the signature's types do not say what is owned, the two views of a value, one as the logic sees it and one as the intermediate representation does, the name of a type, the decode function that turns a model into what a plain clause sees, a lifetime name and the mark that says whether a trait object's methods return. The document explains the ownership trait's three ghost members: the value a contract sees, the decode that reads that value off the model, and the definition of what an owner, a shared reference and a pinned place hold. It names the optional members and the attribute that marks a type as unconfined, and the goal that a copy implementation for a type with an ownership predicate must discharge.
+
+A person who has read those two tables can read the contract of almost any function in the standard library. The advice is to read one function's contract each day and to write its English sentence. The library is large, the notation is small, and the sentences are the same sentences the book has been writing since Chapter~\ref{ch:13}.
+
+\section{The boundary the library admits}
+
+The core document's last section is its list of what is not proved, and it is long. Reading it is an education in what a library's boundary looks like when the library is honest. A call through a field declared as a function pointer cannot yet be proved to end, and a call that wakes a future cannot be proved not to panic because the future's task promises nothing of its methods. A function that limits its effects cannot call the functions the library lists as unrestricted. A contract sees nothing of what a cell, a reference cell or a once-cell holds, even while it is owned; a keyed cell is the version whose content a contract can see as a key. Encoding and checking and decoding text have contracts, though nothing says what Unicode's cases do. A handful of slice and array methods have no contracts. A memory module has no contracts at all, so a program that reaches it gets no verdict. A pointer's align-offset function does not say what it gives.
+
+A reader alone should read that list once and then keep it in mind as the boundary of what a proof about a program using the library can mean. A proof that rests on a function with no contract is a proof that does not exist: the program gets no verdict, and the build tells the reader so. A proof that rests on a function whose contract says only that the result is a number is a proof that the number is whatever it is. Both facts are in the boundary, and both are the library's own account of them.
+
+\begin{example}[Reading one contract]\label{exm:27-one}
+Take the slice's fill-with method, which the library lists among those with no contract. A person who wants to use it in a proved program has two choices: prove what they need about it by hand, or write the loop themselves with an index and an invariant. The second is the course the skill takes for closures and dynamic objects: replace the hard-to-prove call with a plain loop the proof can see. The boundary is not a wall; it is a list of places where the author writes the loop.
+\end{example}
+
+\section{A routine for a person at a desk}
+
+The book's routine for working alone has five habits, and each is a translation of something in the skill.
+
+Write the promise first, in English, on paper, before opening the editor. Then write the specification from the sentence, and read it back. If the sentence and the specification differ, the difference is the first bug.
+
+Write the code with the loop's invariant\idx{invariant} beside each loop, before running anything. A person's advantage over a model is that the invariant is a thought rather than a search; write it down as soon as the loop is written. The four goals of a loop are easier to read when the invariant is already on the page.
+
+Run the development build after each function, and read the first open goal only. Copy the names the output prints. A person who reads three goals at once reads none of them. The book's own chapters on goals are the explanation of what the output means; the output is the index.
+
+When a goal refuses, ask the question the skill asks: is the goal true from the printed facts? If it is true and the tactic did not close it, add a lemma or answer the goal. If it is false from the facts, the contract is missing something: strengthen the invariant or the callee's postcondition. Write the answer to the question on the page before editing.
+
+Keep the page. At the end of a function the page holds the goal names, the missing facts and the edits, and that page is the report a reviewer would read. A person who keeps the page discovers that the same three lemmas close most of the goals in a week.
+
+\section{Alone is not unaided}
+
+Working alone does not mean working without the repository. The two skills are the closest thing the release has to a course, and a person can read them as instructions: the loop, the crate skeleton, the naming of invariants, the answering of goals, the habits that fail and the table of what to copy. The guide's sections are the textbook, the reference's pages are the dictionary, the primer is the proof language's grammar, and the programs folder is the set of worked examples. The community's exercises and its guide site are readings of the same documents.
+
+There is also a place for a model in the solo routine, and it is not the place of the author. A person who has written a specification can ask a model to read it back as English and to say which cases it cannot defend. A person who is stuck on a goal can ask which printed fact mentions the quantity in the goal. A person who has finished a function can ask for the list of clauses before and after, the axioms and the flags. In each of these the person remains the reviewer, which is the division Chapter~\ref{ch:24} described. The chapter's title is not a rule against tools; it is a reminder of who owns the sentence.
+
+\begin{warning}
+A person alone is the most likely author to keep a proof that no longer proves what its comment says. The habit that protects against it is the one the repository's own programs use: break the body on purpose after the proof passes, and confirm that the build refuses the wrong version. A specification that has survived one deliberate break has earned more trust than a proof that has been read three times.
+\end{warning}
+
+\begin{withai}
+Ask the model to act as the reader of your specification rather than the writer of your proof: give it your English sentence and your clauses and ask it to name the input on which the two disagree. Then ask it to write the wrong version of the body that the clause should refuse. The answer is a test for your specification.
+\end{withai}
+
+\begin{alonebox}
+Choose one function of your own that has no loop and one that has a loop. Write the promise of each in one English sentence, then write the invariant of the loop before running the build. The two sentences and the one invariant are this chapter in three lines.
+\end{alonebox}
+
+\begin{takeaway}
+The loop works without a model, and the difference is pace and memory rather than method. Read the core library's notation, read its boundary, write the promise before the proof, write the invariant before the run, read one goal at a time and copy the names, and keep a page per function. Alone, the author is also the reviewer, and the page is what the second pair of eyes would have read.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:27.1} What are the four big ideas of the core library, and which one is a statement about what a proof needs from privacy?
+\item \label{ex:27.2} What is the boundary of a library, and why should a reader read it before using the library in a proof?
+\item \label{ex:27.3} What does the core document say about what a contract can see of a cell or a reference cell?
+\item \label{ex:27.4} Why should a person alone read one open goal at a time?
+\item \label{ex:27.5} What is the page per function for, and which chapter's report does it resemble?
+\end{exercises}

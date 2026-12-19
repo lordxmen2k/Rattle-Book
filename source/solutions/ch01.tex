@@ -1,0 +1,19 @@
+\begin{solution}{ex:01.1}
+An input space, for example all finite byte strings or all lists of words, is infinite, and a test suite is finite. Even an exhaustive-looking suite cannot reach the class of inputs the author did not think of, and those are precisely the ones a proof is meant to cover.
+\end{solution}
+
+\begin{solution}{ex:01.2}
+The verdict says only that the program is safe: no undefined behaviour. It does not say that the program terminates, prints a given thing, or avoids panic. A panic is a defined behaviour. The repository states the limit of the verdict in the same paragraph that lists the six programs.
+\end{solution}
+
+\begin{solution}{ex:01.3}
+(a) is a test: one observation of runs. (b) is a clause of a specification: a statement about every input of the disallowed kind named in the clause. (c) is a proof: the object the checker accepted.
+\end{solution}
+
+\begin{solution}{ex:01.4}
+The backend's theorem permits a stack overflow at any call, so an executable that dies at once can meet any contract: it never returns to break the postcondition. A verified program therefore has to be run at least once to see that it makes progress. Verification is not a substitute for trying the program.
+\end{solution}
+
+\begin{solution}{ex:01.5}
+The README says that Rattle and AnTT are not maintained or accepting contributions, that they have not been security audited and should not be used for production or for untrusted code, and that proofs end at a model of x86 and Linux. None of these is a correctness claim that a test could supply: they are statements about trust and scope.
+\end{solution}

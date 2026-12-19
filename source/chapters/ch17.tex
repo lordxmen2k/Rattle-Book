@@ -1,0 +1,121 @@
+\chapter{By Hand, and the Price of an Axiom}
+\label{ch:17}
+\chapterlead{Not every function is proved by the compiler's tactics. Code that follows a raw pointer, and some safe code whose obligations the derivation does not discharge, is proved by hand in separation logic; and a function that calls foreign code takes its contract as an axiom. This chapter reads both: the script a by-hand proof is, and the bill an axiom leaves for a reader to pay.}
+
+\section{When the proof leaves the compiler}
+
+Most of Part IV has been about the compiler's own proof: a function's contract becomes a record of goals, a default tactic closes the routine ones, and the author writes the lemmas the search cannot find. The repository does not claim that this covers every program. The document on derivations says which code the derivation was never written for, and the guide adds that code following a raw pointer is proved by hand, in separation logic, and that some safe code is proved the same way \sref{A proof by hand}{Rattle, BY\_HAND}.
+
+The document that teaches the by-hand proof is a long one, and its opening example is small. It writes a byte through one pointer and reads it back through another, and every function it calls is a single operation of MIR. The listing is the whole program with its imports left out.
+
+\rattlelisting{byhand-main}
+
+The background of the chapter is separation logic\idx{separation logic}, a way of reasoning about a program's memory that keeps track of which places each part of the program owns. Its central connective is the star: \texttt{P ∗ Q} says that \texttt{P} and \texttt{Q} both hold, of separate memory. Its central judgement is the entailment \texttt{P ⊢ Q}, which trades what a program owns for something better and is allowed to forget part of it. 
+\begin{definition}[By-hand proof]\label{def:17-byhand}
+A \textbf{by-hand proof}\idx{by-hand proof} is a separation-logic script that steps through a function's MIR and tracks the memory that the function owns. The script is a term of the contract's goal type; the compiler's own tactic is not used for the function, and the proof is exported from \texttt{proofs/Lib.antt} under the name \texttt{f-by\_hand}.
+\end{definition}
+
+The look of a by-hand proof is different from the look of a proof record: the record answers a goal with a term, and the script moves a state forward one statement at a time. Each step proves the next statement, and its \texttt{refl} has AnTT compute the operands from what is known of the locals. A reader who has written an induction will find the shape familiar: a claim that holds at the start, an argument that each step keeps it, and a last line that hands it to the postcondition.
+
+\section{What a separation-logic proof owns}
+
+The assertions of the logic are the vocabulary of the script, and the by-hand document gives them as a table. \texttt{room c p} is a place at \texttt{p} for the MIR type \texttt{c}, and the place need not hold a value. \texttt{points c q p v} is the share \texttt{q} of such a place, which holds \texttt{v}; any share can read, and only the whole share can write. \texttt{raw\_bytes p n} is \texttt{n} bytes at \texttt{p}. \texttt{own T m v} is all that the value \texttt{v} of the source type \texttt{T} owns, and clauses see its model \texttt{m} decoded. \texttt{place T m p} is a place at \texttt{p} that holds such a value and all that the value owns. A shared reference to a type at \texttt{p} has \texttt{shared T κ m p}, and the assertion can be copied, which is what a shared reference is for. A token \texttt{alive τ} keeps the lifetime \texttt{τ.lifetime} from ending. And \texttt{observed λ π. P} states a fact about the last values \texttt{π} of mutable references; a plain clause is one of its consequences.
+
+The small entries of the table are the logic's arithmetic of ownership. \texttt{itself} proves \texttt{P ⊢ P}, so a step that changes nothing needs one line. \texttt{a} $\mathbin{⨾}$ \texttt{b} chains two entailments, which is how a script gets from one assertion to another that takes two moves. \texttt{mono a b} applies an entailment to each side of a star, which is how a step reaches into one half of what is owned. A formula is an assertion as data, so that a contract or an invariant can store one; a starred clause is such a formula, as in \texttt{requires* \{ specs.bytes\_at target (specs.size\_of T-name) \}}. The word \texttt{mean} turns a formula into an assertion and its star into the separation-logic star, and the shared library has those for raw memory.
+
+An assertion\idx{assertion} in a script is named, and the names are part of the proof. A script holds assertions by name. It starts with the name \texttt{"pre"}, the precondition, and it also has \texttt{"alive"} and \texttt{"thread"}, which calls borrow and \texttt{leaving} gives back. A beginner should read a script as a list of facts that grow and shrink, and the names are how one step mentions what an earlier step established.
+
+\section{The goal of a by-hand proof}
+
+What a by-hand proof proves is written in the same goal type as any other proof. The by-hand document prints the goal record for its example, and the shape of the goal is worth reading line by line, because it is the bridge between a contract and a script.
+
+\begin{snapshotbox}
+The by-hand document prints the goal record the script above answers: one field, \texttt{main-by\_hand}, filled by a term whose body is a sequence of steps.
+\rattlelisting{byhand-goal}
+\end{snapshotbox}
+
+The first words explain what a goal is. \texttt{goals.f} says that \texttt{f}'s MIR, \texttt{src.f}, meets its contract in any program that has what it uses. If the file \texttt{proofs/Lib.antt} exports a proof of that as \texttt{f-by\_hand}, the proof replaces the compiler's, unless \texttt{f} has a \texttt{prove!}. The header of the file is \texttt{mod proofs \{this\_target : ThisTarget\}} where it binds the target; the module below it binds resources and a setting. The field \texttt{main-by\_hand} has type \texttt{goals.main}, and its value applies \texttt{implementing} to the source function, the contract, the setting, and the well-formedness conditions; the second line records what the program uses, and the \texttt{refl} terms are the side conditions. After the four arrows comes the body of the script, and the body is the list of steps.
+
+The table in the document maps each line of the source to the MIR it becomes and the step that proves it. The declaration \texttt{let mut byte} becomes \texttt{with\_storage}, because its address is taken, and the step \texttt{reserving} gives the script the room named \texttt{"byte"} and the right to free it named \texttt{"storage"}. The initial value becomes a store, and \texttt{storing} turns the room into points. Taking the address becomes \texttt{address\_of}, and \texttt{addressing} needs to know that the place is aligned; the step \texttt{learn} got that from the room. The two integer operations become assignments, and \texttt{assigning} computes each, the second giving \texttt{start} again. The second store needs a room, so \texttt{points\_room} forgets the 0, and \texttt{loading} reads the 7 from the points. The end of the variable's scope is the end of the storage, and \texttt{releasing} gives up the room and the right to free. The result becomes a return, and \texttt{returning} finds the value; then \texttt{leaving} proves the postcondition from the names it lists, and the last argument \texttt{λ \_. refl} shows that 7 is 7.
+
+Two conventions make the mapping shorter than it looks: \texttt{past\_copies} runs up to sixteen copies to temporaries that come next, constants count, and sequences, blocks and exits need no step.
+
+\section{The steps a script uses}
+
+The document's second table lists the steps for the constructs a beginner meets next. An operator that may be undefined is proved by \texttt{computing}, with a proof that it is not, such as \texttt{usize\_result} or \texttt{in\_range\_if}. A reborrow where the place is not owned is \texttt{addressing\_part}, with a proof that the pointer is not null. A conditional is \texttt{branching}, or \texttt{deciding} when the condition is already known; a match is \texttt{taking\_each\_arm}, or \texttt{switching} when the number is known. A fact that holds after both paths is proved once by \texttt{joining} with an \texttt{Invariant}, and each path reaches it through \texttt{arriving}. A loop is \texttt{looping} with an \texttt{Invariant} and ends each turn with \texttt{repeating}. A call is \texttt{calling\_at}, which needs a proof that the callee may be called, or \texttt{invoking}, which needs none.
+
+The invariant\idx{invariant} names the locals that change by their numbers in the MIR. The document's example is a scan by a pointer with an index, where the index is local 4. Its \texttt{size} has to shrink even in partial code, unless the author uses \texttt{looping\_freely}. A branch's fact is about MIR's values, and the search tactic reads it, as in a line that gives the fact a name and proves it with \texttt{grind}.
+
+\section{Reading a goal in a script}
+
+The working method of a by-hand proof is the working method of Part IV, one level lower. An unfinished script ends with a question mark, and the error prints the goal there as one long line. The reader skips the list of \texttt{uses} and finds \texttt{post}, and after that come the named assertions, which at first show as a call's precondition, and then each local's number, its type and its value. The MIR that is left starts at a token that names the next statement, so a question mark placed as the first step lists the whole body. After an update the list and \texttt{post} may show twice before the names, and in a loop the list shows again after the MIR. The advice is the same as in a proof record: copy the names, do not guess them.
+
+The document also names the lemmas behind each step: the separation-logic statements module for the steps of each statement, the proofs files of the shared logic for scripts and entailments, the contracts' steps for \texttt{implementing} and \texttt{leaving}, the places module for splitting a place into bytes, fields or elements, the builtin types for what a scalar or a struct or a reference owns, and the unsafe lemmas for raw memory, slices and allocators. A reader who wants the theorem behind a step should start from an example's import lines, as the document advises.
+
+\section{What the by-hand tool does not have yet}
+
+The repository is honest about the gaps, and four lines of the by-hand document are the whole of them. No one module exports the steps, so a beginner should start from an example's import lines. No step lends two parts of a place and keeps a rest, so the author splits first and lends from each half. A bound is reached by its position, as in a metavariable's second component, so adding one may move the others. And some of the lemmas that the library's allocators use are private, so a reader who writes an allocator has to copy them. 
+
+\begin{example}[The byte, step by step]\label{exm:17-byte}
+Take the opening program and read its script as three facts and a release. The declaration yields a room and a right to free it; the store turns the room into points holding 7; the address operations compute an address from the place, and the second pointer is the same place by another computation; the load reads 7 from the points; and the end of the scope gives up the room and the right. The postcondition is that the result is 7, and the last line proves it from the fact that 7 is 7. A program that writes and reads a byte has a proof as long as its list of statements, and nothing in it is a search.
+\end{example}
+
+\section{Foreign code and the axiom}
+
+The second subject of the chapter is the other place where a proof stops being the compiler's business. A function that calls foreign code does not prove the foreign function's contract; it assumes it, and the verdict prints the assumption. The document on calling C and Rust is the place to read the mechanics \sref{Calling C and Rust}{Rattle, ffi README}.
+
+An \texttt{extern} block declares functions that the program calls in its own process, and foreign code can call an exported function. The link writes an adapter between the two calling conventions for each. A function declared in the block is \texttt{unsafe} unless it is marked \texttt{safe}; its arguments and result are numbers, booleans, characters, raw pointers, references, non-null pointers, function pointers, C-representation structs without an alignment attribute, and enums with an integer representation, with arrays, slices and transparent wrappers allowed as fields. A slice parameter is two of C's: its address and its length. To call a variadic function, the declaration is written once per list of argument types, with a link name and with the types that C promotes them to. The document's C example has an unsafe string-length import and a safe byte-swap one with a link name, and its Rust example uses a path for a module and a name for an item, with opaque types held in boxes and marked as droppable, sendable or shareable only if the author says so.
+
+The building story is a two-step link. Under Bazel a crate with an \texttt{extern} block names its libraries in the C or Rust dependency list of its rule; the system's tools link all the foreign code into an image; the Rattle imports are written as an object; and the program is joined to the image by our linker. The join takes the flag for unproved code because a joined program is compiled without a proof, the image may be static or dynamic, and the command to strip a program is a command to strip its image.
+
+A program that calls foreign functions lists their contracts as axioms, and its verdict prints each one. The listing shows the shape of the list in a build rule, and the by-hand command that produces the same list.
+
+\begin{snapshotbox}
+The foreign-call document shows how a proved binary declares which foreign contracts it has taken as axioms, and what the verdict writes beside the executable.
+\rattlelisting{ffi-verdict}
+\end{snapshotbox}
+
+The build rule names the binary and the list of axiom paths; each path is a crate, a function, or a module with a wildcard for everything below it, and each dependency with C or Rust libraries needs a path even if it has no import, because a constructor runs without one. By hand the command is the verdict command with the image, the axiom option and the path, with the core library's theorem made by the sliced option. It refuses any other import, even a dependency's private one, prints each axiom with its type and the definitions it relies on, and writes that list beside the executable. 
+
+\section{Writing an axiom is writing a claim}
+
+The document's next section is the one a beginner should read before writing an import's clause, and its title is the whole of its advice: an import's contract has to hold of every call, in every run and on any thread \sref{Calling C and Rust}{Rattle, ffi README}. A clause about state that foreign code keeps in its own statics is easily false, and the fix is to keep such state in a struct that the caller owns. No proof checks an import's contract, so the contract is read as the logic reads it and not as a reader of C would. The document's example is a function named like \texttt{memset} whose result borrows from its pointer: the value of a pointer is the value it has when the borrow ends, and a result that borrows from the pointer puts that off, so the clause is false of C's \texttt{memset}, whose caller can still write through the result.
+
+\begin{snapshotbox}
+The foreign-call document's example of a false contract is the one to remember when a reader is tempted to give an import an ensures clause that sounds helpful.
+\rattlelisting{ffi-axiom}
+\end{snapshotbox}
+
+The threat model's long form is the book's most complete account of what an axiom costs, and four of its paragraphs are the summary \sref{Threat model: the details}{Rattle, THREAT\_MODEL\_DETAILS}. A verdict that lists axioms is weaker than a verdict without them: it holds only if every axiom does, and a false one voids all of it, memory safety included. A safe function with no clause is still assumed to be safe at any arguments, to give valid values of its types, and not to exit. An axiom is printed as its source spells it, under its type and the definitions it relies on; a reader has to read those lines, since an alias can make the source read as true while it assumes more. The document's example is an enum with one variant and a type alias; an import declared to return a number assumes that the result is that variant's value. And whatever lets a contract say less than it reads lets an axiom assume more, so a clause has to be read as the logic means it.
+
+Each axiom has to hold on any threads at once, and after proved code has closed a descriptor that foreign code holds. The program exits by libc's exit function, which two exiting threads may both call, and other threads go on while its handlers run, so each axiom has to hold then too. A starred clause that owns a value by its type's name assumes that type's invariant; a valid slice has a non-null, aligned address even when it is empty; and C has to keep to that in a field, in a result and behind a reference. The verdict refuses an import whose types have an invariant, a model or an ownership predicate other than the core library's and the language's, since the axiom would not print those. A clause can say the same.
+
+The build rule that includes foreign code has a runtime story a reader should know. Foreign code runs on its caller's stack, which has a guard below it, and it can count on the bytes given by the foreign-stack option, 100 KiB by default and never under 4,112 bytes. A call from a C constructor panics, an import cannot return twice, a panic ends the process, foreign code must not unwind past a Rattle frame, and after a fork only the calling thread goes on in the child. None of these is a proof obligation: they are the shape of the interface, checked by reading.
+
+\begin{warning}
+The list of axioms is written beside the executable, and it is the first thing a reviewer should read. A program with a long list of axioms is a program whose proof rests on a long list of unproven sentences, and a false one of them voids the whole verdict, memory safety included. An empty list is a stronger claim than a short proof, and a reader who skips the list is reading the theorem without its premises.
+\end{warning}
+
+\section{Reading the two ends of the book's argument}
+
+By the end of Part IV a reader has seen the whole proof road. A contract is a statement in a logic; a body becomes typing rules that leave goals; the goals are a record; the default tactic and a few lemmas close them; a hint shares a fact with later goals. When the body is too raw, a script steps through the MIR by hand. When it calls outside the language, the outside's contract is an axiom, printed with the verdict. Each is a different amount of trust: the record and the script are checked by the kernel, and an axiom is checked by a person.
+
+\begin{withai}
+Ask the model to read an \texttt{extern} block and write out, in one sentence per import, what the axiom assumes and what a caller gives up by calling it. Then ask it to say which of the sentences it could not check from the block alone. A model that returns the block's clauses unchanged has not read them as logic; a model that finds an alias or a missing starred clause has.
+\end{withai}
+
+\begin{alonebox}
+Take the opening program and write its script from the table, without opening the compiler. Name the room, the points, the token and the release. Then write the one question you would have asked at the first unproved statement. The script is the proof in the form a person can check at a desk.
+\end{alonebox}
+
+\begin{takeaway}
+A by-hand proof is a separation-logic script that steps through a function's MIR, owning rooms and points and tokens and giving them back; it is exported under the name \texttt{f-by\_hand} and checked by the same kernel as a record. A foreign function's contract is an axiom: assumed at every call, printed in the verdict and beside the executable, and false if it is false at one call or on one thread. Both are places where the proof is real and the trust is a person's.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:17.1} What is a by-hand proof, and what does it mean to say that the proof \texttt{implementing} steps through MIR?
+\item \label{ex:17.2} A script holds assertions by name. Name the three that every script starts with and say what each is for.
+\item \label{ex:17.3} Why is a safe import with no clause still assumed safe, and what does the threat model say a caller does with it?
+\item \label{ex:17.4} What does a verdict print for each axiom, and where is the list written?
+\item \label{ex:17.5} A false axiom voids the whole verdict, memory safety included. Explain in your own words why one false sentence can do that.
+\end{exercises}

@@ -1,0 +1,19 @@
+\begin{solution}{ex:30.1}
+Any four of: language features (no mutable static, union, packed representation, inline assembly expression, procedural macros, build scripts or package manager); the full standard library (rarer methods, process start, some system calls); library contracts (most of the library has no functional contracts); verified foreign calls (contracts are axioms); complete proof generation (some safe code has no generated proof); compile-time checks for generic types; debug information. The library entry is the one about the library: most of the library is proved safe but has no functional contracts yet.
+\end{solution}
+
+\begin{solution}{ex:30.2}
+It asks whether the mechanisms by which a contract says a function may panic, fail to terminate or make system calls can be unified in an effect system in the surface language. On legibility it asks how to make contracts readable to people who do not know the proof language, and how to design the default that leads a beginner into the right habit.
+\end{solution}
+
+\begin{solution}{ex:30.3}
+A pinned book is a book whose quotations and listings are taken from a named revision of an external work, whose revision is stated, and whose build can regenerate the quotations from a stored snapshot of that revision. The book's snapshot holds the files it quotes from, taken from the repository at the stated commit, so the book builds without the network.
+\end{solution}
+
+\begin{solution}{ex:30.4}
+Fetch the snapshot at the commit and compare it with the stored copy; run the generators and compare their outputs with the source tree; run the listing check and the manuscript gate; and read the generated counts on the cover and in the appendix. A difference at any step names the manifest, the ledger or the chapter to fix.
+\end{solution}
+
+\begin{solution}{ex:30.5}
+It can show that the book's quotations match its snapshot and that every cited title is in the ledger. It cannot show that the snapshot is the repository's only history, or that the ledger's readings are fair, because those are judgements about the world that no check can make.
+\end{solution}

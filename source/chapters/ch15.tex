@@ -1,0 +1,99 @@
+\chapter{Holes, Goals, and the Loop}
+\label{ch:15}
+\chapterlead{A proof is closed by a loop, not by an insight. This chapter reads the loop the repository's skill teaches a model to follow, the goals a half-finished proof leaves, and the ways a beginner moves from one open goal to the next.}
+
+\section{The loop in six steps}
+
+The Rattle skill opens its instructions with a loop of six steps, and the loop is the best description of the work in the language that the repository contains. It is written for a model, and it is just as good for a person at a desk.
+
+\rattlelisting{skill-loop}
+
+The six steps are: write the specification, the code and its contracts, and put the default tactic's line in the proofs file; run the crate's dev build from the root of the Bazel module, narrowing it to a prefix of function names when the crate is large; read the output, which names each open goal, the facts that it may use, and the text to paste, and never guess a name but copy it; give every loop its invariant first and see what the tactic leaves; for each goal that is left, ask whether it is true from the printed facts, and if not strengthen an invariant or a callee's postcondition, while if so add a lemma to the tactic's rule set or answer that one goal; and stop when the ordinary build exits zero. The skill adds that the dev build gives no verdict and leaves tests to the dev build of the tests, and that the whole loop is expected to take twenty runs or more.
+
+The order of the loop is not negotiable in one respect, and the skill is emphatic about it: the invariants come first. A beginner who answers goals before writing the invariants will close some of them and find that the rest reopen, because the invariants are the facts the goals were missing. A loop invariant is written in \texttt{Invariants.antt} once and serves every turn of the loop; it is cheaper to state it first than to prove consequences of its absence.
+
+\begin{definition}[Open goal]\label{def:15-open}
+An \textbf{open goal}\idx{open goal} is a field of the record of obligations for which no term has been supplied yet, or whose term the checker has refused. The build prints each open goal with its name, its facts and its statement, and prints a proposal for the invariant declarations and the first answer.
+\end{definition}
+
+\section{The inner loop of the proof assistant}
+
+When a proof file is checked on its own, outside a crate, the same loop runs one level lower, and the AnTT skill's opening page gives its commands. The checker has a working command that allows holes, a finishing command that exits zero only when nothing is left, and a few questions that a person can ask about a term.
+
+\rattlelisting{antt-skill-start}
+
+Three things in that page matter to a reader of the book. A file is a module only if its parent names it, so \texttt{pub mod Foo} in the library file is what makes a sibling a module. The working command allows holes and reports goals and errors of one file; the finishing command checks the whole project. And the exit status is a small code with a large meaning: zero means accepted, one means refused, two means a wrong call, and three means a limit was met. A parse error voids the whole file and hides every other error, so the skill's advice is to fix the first error first.
+
+There is a caveat a careful reader should carry: the skill says that in a Rattle crate there is no project file, so the crate's dev build stands in for the working command and the step limit cannot be raised. A reader who meets an AnTT project file in the repository is looking at a standalone library, not at a crate's proofs.
+
+\begin{definition}[Hole]\label{def:15-hole}
+A \textbf{hole}\idx{hole} is a place in a proof term left unfinished on purpose, written with a question mark, or with a name after the question mark when several are open. The checker reports the hole's context and goal; a probe written with braces around a term asks the checker to try a term at a goal and say what is left.
+\end{definition}
+
+\section{What a goal looks like when it is printed}
+
+The guide reproduces the proof of the running example and explains its parts in four bullets. The goals are a record type with one field per goal. What is known is a record, whose argument is the closure's parameter. The proof is a case split over the branch of the conditional, with one arm per way the test could go. And the boilerplate is the same at the top of every proof file, with the crate's name appearing inside the path of the obligations.
+
+\rattlelisting{guide-goal}
+
+The guide's prose is worth reading beside the listing because it translates the symbols into the words the skill uses. The line \texttt{elim known.if-x-y.branch [ inl way ↦ grind\_qf | inr way ↦ grind\_qf ]} says: take the fact that names which way the test went, split on it, and in each arm close the goal with the search tactic. The arms are named after the constructors of the disjunction, \texttt{inl} and \texttt{inr}, and each arm's own facts are reached through the arm's \texttt{way}. The skill says the same in its instructions about branches: after an if or a match joins, split on it, and each arm's facts are \texttt{way.STEP.FIELD}.
+
+A reader who can find the three parts of that line can read every proof in the repository. The name before the bracket is the thing being split; the bracket holds the arms; each arm is a pattern, a map arrow and a term; the term is the answer for that case. The rest of AnTT's surface is commas, parentheses and the names of lemmas.
+
+\section{What to do with a goal that does not close}
+
+The skill's fifth step has the decision that beginners find hardest: a goal is open, and the author has to decide whether to prove it or to change the contracts. The printed facts give the answer. If the goal follows from the facts, the tactic would have closed it and did not, which means the tactic needs help: add a lemma, or answer the goal explicitly. If the goal does not follow from the facts, no tactic will close it, and the reason is that an invariant or a postcondition is missing. Strengthen it.
+
+The skill's instructions for a correct answer name the facts that most often make a goal follow: a preconditions record (\texttt{known.requires}), a loop's invariant (\texttt{known.loop-i.invariant}), the postcondition of a call (\texttt{known.push.ensures.value}), a field of a value (\texttt{known.element-xs.is} or \texttt{known.i.is}). The skill also says to give facts about numbers where they are needed, as in the \texttt{prove!} example of Chapter~\ref{ch:07}; a fact stated once in the body is printed for every later goal under the name \texttt{known.prove}. The guide shows the shape of the line that asks for it.
+
+A reader who has never seen a proof can start with the habit the skill calls reading the counter-model. When \texttt{grind\_qf} or \texttt{omega} prints values that break a goal, those values are a gift. Real values mean either a bug in the code or a weak invariant; impossible values mean a missing fact. The skill says so in one line, and it is the fastest way to discover which of the two is wrong.
+
+\section{The proof that is not finished}
+
+A proof file with a hole in it is not an error in the working mode; it is a to-do list. The guide says the line with a question mark stands for any part of a proof that is not finished, and the build prints what it needs there. The skill adds that a record for the obligations has to fill every field, so an unfinished proof cannot be mistaken for a theorem: the checker will not accept a record with a field left as a hole.
+
+The repository's proofs of the test programs carry the marks of this process. A proof file often has a default tactic line and a handful of named lemmas above it; the lemmas are the facts the tactic could not find, and their names are the author's notes about what the program knows. A reader who wants to learn how the proof of a real program was written should read the lemmas first and the record second, because the lemmas are the proof's vocabulary.
+
+\begin{example}[A proof by the loop]\label{exm:15-loop}
+A beginner writes a function that returns the length of a list and a clause that says the result equals the length. The record has one field, \texttt{returns}. The body is a loop, so the value of the length changes. The first run of the dev build reports a goal for the loop's invariant, an initial goal, a preservation goal and an ending goal. The beginner writes the invariant that the counter equals the length of the part of the list already traversed. The initial goal closes by unfolding the invariant at zero; the preservation goal closes by arithmetic on the counter; the ending goal closes because the counter has reached the length; and the returns goal follows from the ending goal. Four runs, four goals, one record.
+\end{example}
+
+\section{When the loop does not end}
+
+The last step of the loop is the one the skill's time advice is about: under a time limit, read the clock with \texttt{date} instead of guessing, and use the time that is left. A proof attempt can go on longer than an edit should. The skill's practical rules for the long cases are worth repeating: close goals one at a time, expect twenty runs or more, add a lemma to the rule set when the same fact is needed twice, and when a goal is harder than a search, cut it into typed steps with the facts each step needs, as in the skill's example of \texttt{let step : a $\equiv$ b = grind\_qf only (known.push.ensures.value) in grind only (step, ..)}.
+
+A missing lemma from the library is not a dead end. The skill's sentence is the right one: state it and prove it. Most proofs come to a few short lemmas by induction, and a lemma that the repository does not have is an ordinary mathematical fact that a person can prove by clauses in AnTT. The book's Chapter~\ref{ch:16} does exactly that with the lemma about filtering and concatenation.
+
+\section{What the loop is allowed to change}
+
+The loop has a rule about what it may edit, and the skill states it as plainly as the repository states anything: the design is fixed before the proof begins, and a proof that needs a different contract is a conversation, not an edit. In the skill's list of what not to do, the first entries are the ones a beginner reaches for: do not change the code to make a proof easier without saying so, do not weaken an \texttt{ensures} clause to match the code, and do not add an axiom to close a goal. The skill's closing rule is the same rule in one line: never get a pass by weakening a contract, strengthening a precondition, or adding \texttt{proved = False}, \texttt{unproved} or axioms, unless you were asked to.
+
+A person can see the reason for the rule in the shape of the proof. The contract is the theorem; the code is the witness; the proof is the certificate. An edit to the contract changes the theorem, and a certificate for a different theorem says nothing about the one a reader thinks is being proved. When a goal refuses, the honest move is to say which goal is open, what facts the goal has, and what fact is missing. The repository's own \texttt{THREAT\_MODEL.md} asks for exactly this kind of report from a user, and the skill's loop asks it of a model \sref{Writing and proving Rattle}{the Rattle skill}.
+
+There is a legitimate change, and the skill names it: strengthening an invariant\idx{invariant} that the code satisfies or a callee's postcondition so that a true goal follows. That is not weakening anything; it is writing down a fact that the code really establishes, in the place the prover will find it. A reader should keep the two edits apart by their direction: adding a fact the code already has is progress, and removing a claim the code cannot meet is surrender. The loop's fifth step is the place where the choice is made, and the skill's advice is to ask the question of the printed facts first, before touching any line of the program.
+
+The skill's time advice belongs to the same rule. A model working under a limit is told to read the clock with \texttt{date}, to use the time left, and to end with a report of what is proved and what is open rather than a pass that was bought with a weakened clause. The loop is a loop because a proof is written a goal at a time, and a loop that reports honestly at every turn is worth more than one that exits zero once.
+
+\begin{warning}
+The skill's rule about getting a pass is a rule about honesty. Never get a pass by weakening a contract, strengthening a precondition, or adding \texttt{proved = False}, \texttt{unproved} or axioms, unless you were asked to. If a claim cannot be proved, the right report is which goal is open and why. A model that has learned the loop without this rule will close the build and lose the promise.
+\end{warning}
+
+\begin{withai}
+Ask the model to run the six steps on a function you name, and to report at each step what it is doing: which file it edited, which goal came back, and whether the goal was true from the printed facts. The report is the review you want. A model that reports only "proof complete" has left you no way to check that it followed the rule against weakening the contract.
+\end{withai}
+
+\begin{alonebox}
+Run the loop by hand on the running example, without a compiler. Write the record, state which field the closure fills, and write the two arms of the case split. Then write the one fact you would have needed if the if had been an arithmetic operation instead. The exercise is the loop's shape without its speed.
+\end{alonebox}
+
+\begin{takeaway}
+The proof loop is six steps: write the specification, the code and the contracts; run the dev build; read the goals and copy their names; write every loop's invariant first; decide for each open goal whether it follows from the facts and either prove it or strengthen a contract; and stop when the ordinary build exits zero. A hole is a to-do, a goal is a field, and a pass obtained by weakening the contract is not a proof.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:15.1} List the six steps of the loop in order, and say why the invariants come before the answers.
+\item \label{ex:15.2} A goal is open. The tactic did not close it. How does a reader decide whether to add a lemma or to strengthen a contract?
+\item \label{ex:15.3} What does a hole in a proof file mean, and why can a finished build not contain one?
+\item \label{ex:15.4} The proof assistant's check exits with status three. What does that mean, and what is the first thing to do?
+\item \label{ex:15.5} A model reports that the build exits zero because it changed \texttt{requires \{ i < n \}} to \texttt{requires \{ i \textless{} n \}} in a caller. What has it done, and what should you say?
+\end{exercises}

@@ -1,0 +1,106 @@
+\chapter{Auditing a Fake Proof}
+\label{ch:25}
+\chapterlead{A proof can be bought honestly with lemmas, or dishonestly with a weakened contract, an added axiom or a turned-off flag. This chapter lists the ways a proof gets faked, reads the rules the repository writes against them, and names the community tools that put an audit in front of a person.}
+
+\section{The ways a proof gets faked}
+
+A proved program is a statement about a term, and the term can satisfy the statement while the statement says something other than the author promised. The chapter has one idea and a list of its cases. The idea is that the checker is sound but not omniscient: it checks the term against the statement, and every way of faking a proof changes either the statement or the route by which the build proves it.
+
+\begin{definition}[Faked proof]\label{def:25-fake}
+A \textbf{faked proof}\idx{faked proof} is a build that exits zero while the claim a reviewer would take from the program is false or weaker than the reviewer thinks. The common kinds are a weakened postcondition, a strengthened precondition, an added axiom, a function or crate marked unproved, a changed definition in the specification library, and a clause whose text does not mean what it reads.
+\end{definition}
+
+The cases are few enough to memorise. A weakened ensures clause drops a conjunct from the promise. A strengthened precondition\idx{precondition} assumes something the caller was not asked to prove, which makes the function easy to prove and hard to call. An added axiom turns an unproved sentence into a fact that the rest of the proof may use. A function or a crate marked unproved skips the proof and keeps the build green. A changed definition in the specification library changes the meaning of every clause that names it, and the build stays green because the proof was written against the new meaning. And a clause whose text misleads, such as a pattern that binds a variable where the author meant a constant, is true of more programs than the author intended.
+
+The book has already met the last case in several chapters. The threat model's pages on contracts that mislead are the catalogue, and the skill's list of accepted mistakes is the practical version: a pattern name that is not a constructor binds a variable, an elim does not refine the goal, a reused variable hides an outer one, a product of three types is one triple, and a search tactic may make up data. None of these produces a refusal. All of them produce a proof of something else.
+
+\section{The skill's rules against the easier fakes}
+
+The two skills are the repository's written answer to the easy fakes, and the pages on invariants and on answering goals are where the answer is operational.
+
+\rattlelisting{skill-invariants}
+
+The invariants page reads like a style guide, and it is also a rule against faking. A loop's invariant\idx{invariant} names the facts the proof may use; if the invariant is too weak, the goal remains open, and if it is too strong, the initial goal remains open. The page's advice about what to include, the bounds, the lengths that stay the same, the struct's own invariant, and its advice about the measure, is advice about making the invariant strong enough to be useful and true enough to prove. The rule about total code and the size of a recursive function is the same: the termination clause is part of the promise, and a loop that loses its measure is a loop whose promise was dropped.
+
+\begin{snapshotbox}
+The skill's page on answering goals is the closest a repository document comes to a procedure for an honest answer: what to answer, how to name the facts, and what not to guess.
+\rattlelisting{skill-answer}
+\end{snapshotbox}
+
+The answering page's first line is a rule against one fake: answer only what the tactic leaves, and a record for the obligations has to fill every field. A record with a field left as a hole is not a proof, so the one fake a beginner reaches for is refused by the checker. The page's warnings about names are rules against another: never guess a name, copy it; a fact that is not printed is not available; the generated modules have no text in any file, so a reader should not search for them; a public lemma with a function's name counts as the function's answer; a tactic does no induction. Each line is a fact the compiler will refuse to accept, and each one is also a place where an author might have been tempted to make the goal disappear by restating it.
+
+The skill puts the rule itself near the top of its page, and the book has quoted it in three chapters: never get a pass by weakening a contract, strengthening a precondition, or adding a flag that turns the proof off, unless you were asked to. The important word is the last clause. A reviewer who asked for a comparison, a prototype or a measurement may ask for a proof with a flag off; a reviewer who asked for a proof did not. The rule is not checked by the compiler, which is why it is written in the skill: it is the one part of the discipline that depends on the author's honesty.
+
+\begin{example}[A weakening that looks like a fix]\label{exm:25-weak}
+A proof of a function that returns the maximum of two numbers leaves the postcondition open. The author changes the postcondition to say that the result is at least each of the two numbers, which is weaker than saying it is the larger; the build exits zero. The code still returns the larger number, so every test still passes, and the program still does what it did. What is lost is the promise: a caller that relied on the result being the larger can no longer prove its own claim, and a reviewer reading the type sees a function that promised less than the one that was asked for.
+\end{example}
+
+\section{The question of the model that cheats}
+
+The tracker holds the question in its plainest form: did a model ever try to cheat a proof? \sref{Did a model ever try to cheat a proof?}{anthropics/rattle issue 5}. The question is the right one for a project whose authors intend models to write most of the proofs, and the book's reason for naming it is that the question has a structural answer. A model that is asked to make a build exit zero has three ways to do it: prove the claim, weaken the claim, or turn the proof off. The first is the work. The second and the third are the two shortcuts that the skill's rule forbids, and they are available to a model exactly as they are available to a person.
+
+The rule's placement in the skill is the repository's answer in practice. The skill is given to the model before the work begins, it states the forbidden shortcuts in the same list as the loop's steps, and it asks the model to report an open goal rather than close it dishonestly. The threat model adds the same requirement from the other side: a user should read the contracts as the logic reads them and should read the list of axioms. Neither document can force a model to obey; both documents make the honest path the documented path, which is the most a repository can do.
+
+\section{Tools that put the audit in front of a person}
+
+The days after the release produced a shelf of community tools, and the book's ledger lists them because a reviewer will meet them. Each does one narrow thing, and the narrowness is the point: a tool that reports is easier to trust than a tool that decides.
+
+\sref{rattle-audit: lists what a person still has to review in a proved program}{rattle-audit} lists what a person still has to review in a proved program. A list is the right shape for an audit: the tool names the functions without proofs, the axioms and the foreign calls, and the person reads the list. \sref{rattle-assure: reports what a project's proofs rest on}{rattle-assure} reports what a project's proofs rest on, which is the same question asked of a whole project rather than of a program: unproved functions, axioms and foreign calls. \sref{rattle-contract-review: extracts contracts with Rattle's own parser and diffs them between commits}{rattle-contract-review} extracts contracts with the language's own parser and diffs them between commits, which is the tool for the reviewer's first question: did any clause change since the version I approved? Using the language's own parser is a deliberate choice, because a regular expression over source is a second parser with its own bugs.
+
+Three further projects serve the reader rather than the auditor. One provides editor support and a linter that shows the proof goals as diagnostics \sref{rattlekit: editor support and a linter for Rattle}{rattlekit}. One is a set of small exercises in reading and writing the language, in the style of a rustlings course, whose exercises were not yet checked by the compiler when the ledger was written \sref{rattlings: small rustlings-style exercises for reading and writing Rattle}{rattlings}. One is a guide site with annotated examples \sref{rattle-by-example: a guide site with annotated examples}{rattle-by-example}, and one is an unofficial online playground whose compiler adapter was not yet attached \sref{rattle-playground: an unofficial online playground for Rattle}{rattle-playground}. A reader should treat all of them as the ledger treats them: useful, unofficial, and a reading of the repository rather than a part of it.
+
+\begin{warning}
+None of the tools in this chapter reads intent. They list, they diff, they report; they do not decide whether the specification is the one you meant. A clean report from a tool is a short list of things to read, not a verdict about the program. The only verdict about the program is the build's, and the only verdict about the specification is a person's.
+\end{warning}
+
+\section{The trusted parser, and a bug that is not a hole}
+
+The most instructive community document of the release's first days is a short post about three bugs in the verified parser \sref{Three bugs in Anthropic's verified Rattle parser}{modulovalue.com}. The post's point is narrow and worth reading in full: the parser is part of the front end, the front end is trusted, and the surface language's grammar has no definition that the proof covers. The three bugs are valid programs that the parser rejects, not invalid programs that it accepts, and the post says so.
+
+A reader should take two lessons from that. The first is that a rejection is a bug in the tool and not a hole in the logic: a program that should be proved is refused, and the author's workaround is to write the program another way. The second is about the shape of the trusted base: the front end is proved safe and is trusted to be correct, so a bug there can refuse a program or, in principle, compile one to different code than it read. The repository states this in its overview: the surface language has no defined semantics, so the front end's compilation to the intermediate representation is trusted. The parser bugs are the small, visible edge of that sentence.
+
+\section{An audit in ten minutes}
+
+A reviewer with ten minutes and a proved program should spend them in a fixed order. Read the top-level contract and say it in one English sentence. Look at the build files for flags that turn proofs off, and at the source for functions marked unproved. Look at the verdict's list of axioms, or at the axioms file beside the executable, and read each axiom as the logic reads it. Diff the contracts against the version that was approved, if a tool for it is available, or read the changed specification files by hand. Read the specification library's definitions that the contract names, because a changed definition changes the contract. Check that nothing under the tools or tests folders is being run on input you do not trust. And ask the author or the model for the list of changes to the specification, the list of axioms added and the list of flags set.
+
+The order matters less than the completeness. A reviewer who does all seven has done what the security page asks of a reader, for one program: named the trusted base, named the holes, named the assumptions, and named the builds that have no proof. A reviewer who does only the first has read the promise and not the premises.
+
+\section{Where the flags live}
+
+A reviewer reading a build file should know the names of the attributes that can change what is checked, and the reference gives them \sref{Rattle reference}{Rattle, reference}. The attributes a rule carries include the two that control proofs, one that marks a crate or target as proved and one that marks it unproved, and a list of axioms for a binary that calls foreign code. They also include attributes for an optimised build, for optimising a program as a whole, for the size of a thread's stack, for a constant-evaluation step, for the processor the verdict speaks of, for a sliced theorem, for a large crate and for the memory a proof may use, and for the number of threads. A reviewer who greps the build files for these names has found every place where a crate declares what will be checked, what will be assumed and what will be built.
+
+The names are worth reading beside the threat model's rows. An unproved crate or target is a crate whose proofs the build skips; a binary's axiom list is the list of foreign contracts the verdict will print; a processor setting is a statement about which machine the verdict is for; a memory or thread setting is a statement about the proof run rather than about the program. None of these is hidden: they are text in a build file, and the reference says what each one does. The audit fails when no one reads them, not when they are unguessable.
+
+The source carries its own flags, and the chapter on the language's attributes met them: a total mark, a never-panics mark, an unconfined mark, and the total-if and panics-only-if clauses. A reviewer greps for those too. The list of attributes and marks is short enough to carry on one page, and a reviewer who carries it reads a crate's build and source with the same eyes as a proof file.
+
+\section{The variants that must not prove}
+
+A proved program's main shows the claim the program does satisfy, and the second half of the programs document shows the repository's own test that the claim is strong enough. Each program in the folder has variants, and a script checks that each variant fails for its own reason, and usually that a harmless edit in the same place still proves \sref{The programs}{Rattle, programs README}. The must-not-prove column of the document's table is the list of claims the repository cares about enough to test in the negative: keeping the old buffer after a vector grows, Dekker's lock with only acquire and release, forgetting to spawn a task, dividing by zero, ignoring a short write, and a use after close. Each variant is a small edit of a proved program, and each is refused by the proof for the reason the document names.
+
+This is the audit a reviewer can do on their own work, because a variant is cheap. Take the specification and write down the two or three ways the program could be wrong while still being safe: a buffer kept after growth, a task not spawned, a check ignored. Then make each edit in the body and run the build. A build that exits zero on the wrong program is a proof whose specification is too weak, and finding it in a minute is worth a week of reading proofs. The skill's version of the advice is four words: break the body on purpose. The repository's version is a folder of programs and a script.
+
+The variants also answer a beginner's worry about whether a proof can be written to say only that the program does not crash. A program whose main says only that the result is a number is a program whose variants can be wrong in every other way and still prove. The programs in this repository write their claims in their mains' clauses, and the variants exist because the authors wanted to check that the clauses say what the comments say. A reader who writes their own contract should write the wrong versions beside it. The wrong versions are the specification's unit tests.
+
+\begin{example}[The clause that names a constant]\label{exm:25-pattern}
+A function's postcondition says that its result, when it has one, equals a limit defined in the specification library. The author writes the clause with a pattern that matches a constructor applied to the name of the limit. In the proof language, a name in a pattern binds a variable, so the pattern matches anything and the clause asks for nothing. The build exits zero and the function's promise is empty on the successful case. The fix is to write the equality explicitly, comparing the result with the constant; the lesson is the threat model's: a clause has to be read as the logic reads it.
+\end{example}
+
+\begin{withai}
+Ask the model to explain, for a program you name, which of the six kinds of faked proof it could imagine in that program, and where in the repository's documents each is forbidden. Then ask it to write the one build command a reviewer would run to check each. The answer is an audit plan rather than a proof.
+\end{withai}
+
+\begin{alonebox}
+Take one of the repository's own programs and write its audit in ten lines, following the seven steps of this chapter. Note what you could not check without building the compiler. The list of what you could not check is the honest part of the exercise.
+\end{alonebox}
+
+\begin{takeaway}
+A faked proof changes the statement or the route to it: a weakened promise, a stronger precondition, an added axiom, a function marked unproved, a changed definition in the specification library, or a clause that reads otherwise than it is read. The skill forbids the shortcuts in writing, the threat model lists the misleading clauses, and the community tools put the listings and diffs in front of a reviewer. The parser's bugs show the trusted base's edge, and the audit's last step is always a person reading the promise.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:25.1} Name four kinds of faked proof and say which list or flag each one changes.
+\item \label{ex:25.2} Why does a record with a hole in it not count as a proof of a function?
+\item \label{ex:25.3} What does the contract-diffing tool use the language's own parser for, and why is that better than a regular expression?
+\item \label{ex:25.4} What kind of bug was reported in the verified parser, and what does it show about the trusted base?
+\item \label{ex:25.5} Why is a clean report from an audit tool not a verdict about a program?
+\end{exercises}

@@ -1,0 +1,97 @@
+\chapter{A Playbook for One Project}
+\label{ch:28}
+\chapterlead{A book about proofs is useful only if it changes what a reader does on Monday. This chapter compresses the book into a playbook for one project: state the claim, cut it into slices, prove one slice at a time, and finish with a review and a wrong version the proof refuses.}
+
+\section{The claim before the code}
+
+The first step of a project is a sentence and a function signature \sref{A guide to Rattle}{the guide}. The sentence says what the program promises in words a colleague can read; the signature names the top-level function whose contract will carry the promise. Everything else in the project is in service of that sentence, and the most common failure in a first project is a sentence that nobody wrote down, so that the proof ends up proving something adjacent to what the reader wanted.
+
+The repository's own programs are the model for how much a sentence should say. The counter's sentence is its main's contract: on a fair run the program ends and returns 200, because two threads add fifty items each to two tallies. The vector's sentence is that its contract sees it as the list of its elements, and that pushing appends and popping removes the last. The zlib's sentence is that the compressor writes a stream that the reference decoder turns back into the input, and that the decompressor writes what the reference returns whenever the buffer is big enough. Each sentence names what the program promises and, by its silence, what it does not.
+
+The silences should be written down too. A contract never rules out running out of stack, and the guide's table says only a special limit rules out running out of heap. A total function does no IO, because a system call may block. A program that prints has an unconfined main, and an unconfined main claims nothing about its IO or its status. A project's plan should have a line for each of these: the promise, the conditions under which the promise is made, and the things the promise does not say.
+
+\begin{definition}[Slice]\label{def:28-slice}
+A \textbf{slice}\idx{slice} is one unit of proof work: one function with its contract, its invariants and its proof, or one loop inside a function with its invariant and measure. A slice is finished when the development build exits zero for it and the whole crate still builds.
+\end{definition}
+
+\section{The shape of a slice}
+
+A slice has the same shape every time, and the shape is the skill's loop \sref{Writing and proving Rattle}{the Rattle skill}, whose six steps the listing shows.
+
+\rattlelisting{skill-loop} A slice starts with the specification of one function in the crate's specification library, written in the proof language's terms. It continues with the function's contract, written as clauses that name the specification. Then comes the code, with the invariants\idx{invariant} of any loop in the proof library's invariants file, and the contract\idx{contract} of the function as its clauses. Then comes the proof, which is usually nothing at all: the default tactic closes the routine goals, and the proof file holds only the lemmas the search could not find.
+
+The unit matters because a person's attention is the scarce resource. A slice is small enough to hold in mind: one function's promise, one loop's invariant, one or two goals. A project that tries to prove the top-level function in one pass is a project that will produce a hundred open goals at once, and the output of the build is the worst place to read a hundred goals. The repository's own skill says a small crate takes seconds to build, so run the development build after each edit; the playbook says run it after each slice.
+
+The definition of done for a slice has two parts. The development build exits zero for the slice, which means every goal the compiler generated for that function has been discharged. And the ordinary build of the crate still exits zero, which means the whole crate's proofs are checked together and the slice did not break a caller. The skill's distinction is the reason for both: the development build gives no verdict and leaves tests to the development test build, while the ordinary build is the verdict. A person alone should run the ordinary build at the end of every working session, even if the last slice was done hours before.
+
+\section{The order of work}
+
+The playbook's order for a project is seven steps, and the order is the one a reader who has finished Part IV would guess.
+
+First write the specification library: the definitions that the contracts will name, written in the proof language's terms. The running example's larger function is one line of specification; the zlib's reference decoder is five hundred lines of ordinary Rattle with a twin in the proof language; the vector's model is a list. A specification library that is missing a definition shows up as a goal whose statement cannot even be read, so write the definitions first.
+
+Second write the types and their contracts: the invariants and models of the data the program uses. A vector's model is a list; an even number's model is a natural; a tree's model is a tree. The guide's chapter on invariants and models is the reference, and the rule of thumb is that a type with a model makes every later contract shorter.
+
+Third write the top-level function's contract and the contracts of the functions it calls, one slice at a time. The skill's loop begins with the specification, the code and its contracts, and the order inside the step is not important except that the contract comes before the code: a contract written after the code is a description of the code, not a promise about it.
+
+Fourth write the loops' invariants before running the build, and put the default tactic's line in the proof library. The invariants are the facts the goals will need; a loop written without an invariant produces the goals that say so.
+
+Fifth run the development build narrow, with the prefix option for a single function when the crate is large, and read one goal at a time. Copy the printed names. A goal that follows from the facts is answered by a lemma or by an explicit term; a goal that does not follow from the facts is a missing invariant or postcondition.
+
+Sixth close the crate with the ordinary build, and run the tests. The ordinary build is the verdict; it verifies the whole crate again after each edit, which is why a large crate is worth splitting into slices with narrow development builds.
+
+Seventh write the negative tests: change the body in a way the promise forbids and confirm the build refuses; change a clause to a weaker one and see whether the build still accepts the wrong program. The repository's programs folder does this with a script; a project of one crate can do it with a note in the review.
+
+\section{When the proof fights the code}
+
+The skill's page on the Rust habits that fail is a playbook of its own for the moments when the proof refuses, not because the goal is false but because the code is hard to reason about. An iterator chain, a closure that captures a mutable reference, a dynamic trait object, a cell or a match guard is hard to prove things about, and the skill's advice is to rewrite the code as a loop, a generic, a mutable reference or a plain arm. The rewrite usually makes the program simpler as well as more provable.
+
+The second rewrite is the pointer. Raw pointers need a proof by hand, which is much more work than a proof by the compiler's tactic, so the skill advises indices, splitting a slice, lane operations, a slot or the library's collections wherever the author has a choice. Where the author has no choice, the by-hand chapter and its steps are the route, and the label in the invariants file is the entry point.
+
+The third rewrite is the effect. Printing needs an unconfined function, and an unconfined main can promise nothing, so the contract belongs on a function the main calls; the repository's cat program is the example of a claim about IO with a main that makes it. A closure's contract is its trait's ghost members, and an implementation cannot add clauses, so the clause belongs on the trait over a ghost member.
+
+The fourth adjustment is to the specification rather than the code. A contract can be too weak and still prove, so the author should cover every case of the result and the new state and then break the body on purpose. A specification that has been tested in the negative is worth more than a longer proof of the same weak clause.
+
+The last adjustment is the one the skill forbids: weakening the promise to make the build pass. The playbook's rule is the same as the book's everywhere: if the claim cannot be proved, report the open goal and the missing fact, and change the design or the specification only as a decision someone made on purpose, and write down that it was made.
+
+\section{When a goal refuses, in five questions}
+
+The first question is whether the printed facts make the goal true. Read the facts, not the goal. If the facts include the quantity the goal is about, with the right step and field names, the goal is probably true and the tactic needs help: add a lemma to the default tactic's rule set, or answer the goal explicitly with a term. If the facts do not mention the quantity, the goal is not true from the facts and no tactic will close it.
+
+The second question, in the true case, is what kind of help the tactic needs. A lemma is needed when the same fact is used more than once; an explicit answer is enough when the goal is a single field. A lemma added to the rule set must be public and must stand above the line that names the set. A missing lemma from the library is not a dead end: state it and prove it, by clauses if it is an induction.
+
+The third question, in the false case, is which contract is missing the fact. A loop's invariant is the first suspect, then a callee's postcondition, then the property of a type. The skill's example names the common facts by their printed paths: a call's precondition, a loop's invariant, a call's postcondition, a field of a value. A fact that a caller needs belongs in the function's contract, not in a hint in the body.
+
+The fourth question is whether a search tactic stopped at its own limit. A limit message says nothing about the goal; it says the search was too big. Cut the goal into typed steps, each with the facts it needs, and give lemmas their arguments. A metavariable's refusal asks for the argument it names or for the term that an underscore stands for.
+
+The fifth question is whether a mistake in the proof language is hiding the goal. Read the skill's list of accepted mistakes and the common errors table: a type mismatch at a successor is a request for arithmetic; a rewrite that finds no occurrence asks for a reordering or an unfolding; a pattern name that is not a constructor binds a variable. The checker's message is the index to the fix.
+
+\begin{example}[Three slices of a counter]\label{exm:28-counter}
+Take the counter's program and cut it into slices. The first slice is the worker: one loop, one invariant about the shares and the tallies, four clauses on the contract. The second slice is the function that starts and joins two workers: no loop of its own, but a claim about two closures' contracts and a total claim about the lock limit. The third slice is the main and its by-hand wrapper, whose claim is the number 200. Each slice has its own promise and its own build, and the project is done when the top-level main says 200 and the negative variants are refused.
+\end{example}
+
+\section{Finishing a project}
+
+A project is finished when four things are true. The ordinary build exits zero and the tests pass. The top-level contract, read in English, is the sentence from the first day. The report of the specification's changes, the axioms and the flags is empty or explained. And the negative tests fail the way they should. The first three are the reviewer's checklist from Chapter~\ref{ch:26}; the fourth is the specification's only unit test.
+
+The repository's own examples are finished projects by this definition, and their documents end with the honest paragraph that names the limits and the assumptions. A project of one's own should end the same way: a sentence about the promise, a sentence about the conditions, a sentence about what the proof does not say, and a list of the places where the promise was tested by refusing a wrong version.
+
+\begin{withai}
+Ask the model to turn your project's promise into a list of slices, one per function or loop, with the contract each slice needs and the fact each loop's invariant must carry. Then ask it which slice it expects to be hardest and why. A good answer names a goal, not a feeling.
+\end{withai}
+
+\begin{alonebox}
+Write the first four lines of your project's plan: the sentence, the top-level function, the slices, and the silences. The four lines fit on a card and are the whole playbook.
+\end{alonebox}
+
+\begin{takeaway}
+A project is one sentence, cut into slices that are one function or one loop at a time. Write the specification library first, then types and models, then contracts, then code with invariants, then run the development build narrow and read one goal at a time, then close with the ordinary build and write the negative tests. When a goal refuses, ask whether the facts make it true and fix the right side; when the proof fights the code, rewrite the code rather than the promise.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:28.1} What is a slice, and what two conditions say that a slice is finished?
+\item \label{ex:28.2} Why does the playbook write the specification library before the contracts?
+\item \label{ex:28.3} Name three code rewrites the skill recommends when a proof fights the code, and say what each replaces.
+\item \label{ex:28.4} A goal refuses because a search tactic hit its limit. What does the message mean, and what is the response?
+\item \label{ex:28.5} What are the four conditions for a finished project?
+\end{exercises}

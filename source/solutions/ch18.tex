@@ -1,0 +1,19 @@
+\begin{solution}{ex:18.1}
+The clauses are \texttt{if\_empty}, which says that an empty result leaves the old and new values both empty, and \texttt{otherwise\_last}, which says that a result of some last element means the old value was the new value with that element appended. Together they are sugar for one specification over the two cases, as the statement language says of named clauses.
+\end{solution}
+
+\begin{solution}{ex:18.2}
+A model is the mathematical value that contracts use to stand for a value of a type: a vector's model is a list. A contract speaks of the model at three times with \texttt{now} for a shared reference's value, \texttt{old} for a mutable reference's value before the call, and \texttt{new} for its value when the borrow ends.
+\end{solution}
+
+\begin{solution}{ex:18.3}
+A ghost field states a fact that verified code keeps true of every value of the type. Code that creates or modifies a value must prove the fact, and any code that has a value of the type may assume it. Ghost fields exist only in proofs and are not part of the running value.
+\end{solution}
+
+\begin{solution}{ex:18.4}
+Because the main's claim is that the result is 15, which is a number; without the task the arithmetic alone could give 15 and a proof that ignored the thread would accept a program that never did the work. The variant shows the proof is about the thread's work, so a reader can rely on the claim meaning what the comment says.
+\end{solution}
+
+\begin{solution}{ex:18.5}
+Because a mutable borrow of an element hands the caller the right to change it, and the caller's contract describes the new value of the element. The vector's clause says that the change is written back into the vector when the borrow ends, so the caller's postcondition about the element becomes a fact about the vector's new model.
+\end{solution}

@@ -1,0 +1,19 @@
+\begin{solution}{ex:11.1}
+It is marked \texttt{abbrev} so that it unfolds in contracts and proofs: the tactic that proves \texttt{max} has to see that \texttt{larger x y} is the conditional on the comparison. Without the mark the definition would be shut to its users and a proof would have to open it with an \texttt{unfolding} line or use lemmas about it.
+\end{solution}
+
+\begin{solution}{ex:11.2}
+The native numbers of \texttt{Prim.Native.Nat} are for programs, arithmetic and large numerals, and the tactics \texttt{omega} and \texttt{grind} work on them. The unary numbers of \texttt{std.Nat} are used by some standard library types and are slower. A contract uses the native numbers, which the prelude's \texttt{ℕ} names.
+\end{solution}
+
+\begin{solution}{ex:11.3}
+For every natural number \texttt{i}, if the result is \texttt{Some i}, then the item at index \texttt{i} of the items as they stand is \texttt{Some key}. In words: when the function returns an index, that index points at the key.
+\end{solution}
+
+\begin{solution}{ex:11.4}
+By an \texttt{unfolding name} line under the signature, or by the term \texttt{unfold name in e} for a single term. Making the definition an \texttt{abbrev} would avoid the question altogether.
+\end{solution}
+
+\begin{solution}{ex:11.5}
+The clause \texttt{ensures result ∈ items} says the result is an element of the list, which is true of the maximum and also of the minimum and of any other element. The question about boundary values and cases exposes it: the clause gives no condition that the result is at least every other element.
+\end{solution}

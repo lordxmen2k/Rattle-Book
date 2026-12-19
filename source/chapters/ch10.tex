@@ -1,0 +1,109 @@
+\chapter{A Promise That Never Runs}
+\label{ch:10}
+\chapterlead{A contract is a sentence about a function, written in the proof assistant's language, which the compiler lifts into obligations and which never executes. This chapter reads the vocabulary of that sentence: the clauses, the marks, and the single specification underneath them.}
+
+\section{The sentence beside the signature}
+
+A contract sits between a function's signature and its body. In the running example of the book, the contract of \texttt{max} has one \texttt{ensures} clause and one mark. The guide states the rule that makes all of the chapter make sense: the text within a clause's braces is an AnTT proposition, and it never runs. It is not a check placed in the code; it is a sentence about the function that the compiler collects, moves to the side of the build where proofs live, and asks to be proved.
+
+The guide then lists the names that are in scope in a clause. Each of the function's parameters is available under its own name. An \texttt{ensures} clause calls the return value \texttt{result}. The name \texttt{specs} is the crate's own AnTT library from its \texttt{specs/} folder, and clauses cannot call Rattle functions, so this is where the vocabulary for contracts is defined. The name \texttt{types} has the AnTT definitions that the compiler generates for the crate's types and constants. And a prelude brings common definitions for numbers, lists and logic; a ghost block imports more.
+
+\begin{definition}[Contract]\label{def:10-contract}
+A \textbf{contract}\idx{contract} is the collection of clauses attached to a function: what it requires of callers, what it ensures of its result, the marks that say whether it may panic or must end, and the clauses about input and output. It is written in AnTT, never runs, and the compiler lifts it into obligations about the function's MIR.
+\end{definition}
+
+\section{The clauses a reader meets first}
+
+The guide prints the clauses as a table with the meaning beside each. A function with no contract has no undefined behaviour and does no input or output except through its arguments or a static, but it may panic or never return. A \texttt{requires} clause names a proposition that every verified caller must prove; nothing checks it at run time. An \texttt{ensures} clause names a proposition that holds if the function returns. The mark \texttt{\#[never\_panics]} says the function does not panic. The mark \texttt{\#[total]} says that it does not panic and ends if no thread is starved, and because a system call may block, total code does no input or output. The mark \texttt{\#[unconfined]} says the function may exit and do any input or output, such as printing.
+
+\rattlelisting{guide-contracts}
+
+The guide adds two pieces of syntax that the first clause needs. For a value borrowed as \texttt{\&}, the clause writes \texttt{x.now} for what the reference points to. For a value borrowed as \texttt{\&mut}, the clause writes \texttt{x.old} for the value before the call and \texttt{x.new} for the value when the borrow ends. The example that follows is the append clause of the story: the new vector is the old one with the value appended, written as \texttt{self.new $\equiv$ self.old ++ [ value ]}.
+
+\begin{definition}[Clause]\label{def:10-clause}
+A \textbf{clause}\idx{clause} is one named sentence in a contract, introduced by a keyword such as \texttt{requires} or \texttt{ensures} and a block of AnTT. A clause may carry a name, and the generated goal for it is named after the clause, such as \texttt{returns-clause-sum} for \texttt{ensures sum \{ .. \}}.
+\end{definition}
+
+\section{A contract is one specification}
+
+The clause syntax is a convenience. The repository's own document on the statement language says so at the top: a function's contract is one \texttt{spec}, which is any predicate on its run, and the other clauses are sugar for one \sref{Contracts: the statement language}{Rattle, statements README}. The document shows what the sugar unfolds to for a division:
+
+\rattlelisting{statements-spec}
+
+The listing is the shape of the thing beneath the clauses. A \texttt{spec} is a function from a run to a proposition. The predicate \texttt{partial} takes an allowance, a precondition, the run and a postcondition, and says that from the precondition the function is safe, does only what the allowance permits, and returns only with the postcondition. The predicate \texttt{total} adds that it ends. The guide's sentence about mathematical values applies here: a byte is a natural number, a vector is a list, and the equality of those values is written with the triple bar.
+
+The document then says how the conditions bind their parameters. Each condition binds \texttt{this-call} and then the function's parameters, and the postcondition also binds the result; a condition has to be one lambda that spells each parameter and the result with its own name or an underscore, so that reordering the parameters cannot change what the specification says. A reader who has wondered why clauses seem to have so many rules now has the reason: the sugar has to produce a well-formed specification, and the specification has to be robust against a function's parameters being reordered.
+
+\section{The rest of the clause language}
+
+The reference's table of clauses is longer than the guide's and is worth having at hand when a program grows past its first file. A clause may be named, as in \texttt{ensures sum \{ result.0 + result.1 $\equiv$ n \}}. A ghost parameter, written \texttt{ghost limit: \{ ℕ \}}, is a parameter that only clauses see and that the caller's invariants file supplies. Two marks are conditional: \texttt{total\_if \{ forever $\equiv$ false \}} says the function ends if that holds, and \texttt{panics\_only\_if \{ n $\equiv$ 0 \}} says that if it panics, that holds; with \texttt{⊥} the function never panics. A clause \texttt{canceled \{ n.new $\equiv$ n.old \}} concerns the dropping of a future before it is ready. Clauses about input and output come in three kinds: \texttt{requires io} about the caller's calls so far, \texttt{always io} about each call the function makes, and \texttt{ensures io} about the calls once the function returns. Starred clauses \texttt{requires*} and \texttt{ensures*} describe raw memory taken or given back and need a proof by hand. And a \texttt{spec} may hold a limit on what the function does, written with \texttt{limited\_to}.
+
+\begin{snapshotbox}
+The statement language's own opening page gives the one predicate that every clause is sugar for. It is worth seeing once in its bare form, because the clauses of a first contract are easier to read when the shape underneath them is known.
+\rattlelisting{statements-spec}
+\end{snapshotbox}
+
+A reader should not try to hold all of those at once. The clauses a first crate uses are \texttt{requires}, \texttt{ensures}, \texttt{\#[total]}, \texttt{\#[never\_panics]} and, if it prints, \texttt{\#[unconfined]}. The others arrive when a program does the thing the clause describes; Chapter~\ref{ch:18} meets the lock clauses and Chapter~\ref{ch:19} the clauses about cancellation. The book names them here so that the reference's table reads as a list of the same family rather than as a foreign language.
+
+\section{A mark, written out as a specification}
+
+The statement language lets a specification name the other clauses of the function instead of repeating them. The document says the form is provisional and shows it on a function that halves a number: the specification says that the function ends if its bounds end, may panic only if its bounds may, and otherwise is exactly its \texttt{requires} and \texttt{ensures}. The names used are \texttt{bounds-end call} and \texttt{bounds-panic call}, the first saying that every method of the function's bounds ends and the second that some method of its bounds may panic.
+
+The document's rules for this form are detailed, but one consequence matters to a beginner. A specification written this way replaces the crate's mark, and a function's own mark cannot sit beside it. A reader who sees a \texttt{spec} that mentions \texttt{requires} and ends in \texttt{ensures} is looking at this form, and should read it as the compiler's way of saying "the same as the mark, but with the bounds spelled out". The later chapters on loops and on generic code lean on it.
+
+\begin{definition}[Specification]\label{def:10-spec}
+A \textbf{specification}\idx{spec} is the single predicate on a run that all of a function's clauses amount to. It is built from one of three predicates: \texttt{partial}, which says the function is safe and returns what the postcondition says; \texttt{total}, which adds that it ends; and \texttt{total\_if}, which adds that it ends when a condition holds.
+\end{definition}
+
+\section{Limits on what a call may do}
+
+A specification can also limit the effects a function is allowed to have. The statement document gives a small parser whose specification is \texttt{partial} with an allowance of \texttt{all\_but system\_calls}: the parser is safe, may do anything except make a system call, and returns any byte. The words of the allowance are listed in the generated prelude, and include panics, system calls, starting threads, waiting and waking, mapping and unmapping pages, and aborting for the heap. The document lists the places a limit may stand: beside ghost parameters, on an implementation's method whose trait has them, and outside a trait's implementation also beside clauses about input and output.
+
+\begin{snapshotbox}
+The document's first example is worth reading beside the guide's table of marks, because it shows the two mechanisms as one. The box is the same listing the chapter quoted above, placed here as the reference point for the clause language.
+\rattlelisting{statements-spec}
+\end{snapshotbox}
+
+A limit adds to the other clauses rather than replacing them: in a crate that never panics, an allowance of \texttt{all\_but system\_calls} permits no panic. Under a total crate mark a limit gives callers no new goal unless it names a conditional end or a conditional panic, or the function has ghost parameters. A beginner can think of it as the difference between telling the compiler what a function returns and telling it what the function is allowed to touch, and should use it only when a contract needs the second.
+
+\section{The clauses about input and output}
+
+Three clauses describe a program's system calls instead of its memory. \texttt{requires io} speaks about the caller's own system calls so far; \texttt{always io} says what holds after each call that the function makes; and \texttt{ensures io} says what holds of those calls once it returns. The \texttt{core} README calls this a second contract, about a caller's own calls, with \texttt{io.old} and \texttt{io.new} as the values before and after. The difference between the three matters when a program does input and output: a claim about the calls a run makes is checked after each completed call, and a verdict allows any way of sharing calls among sessions, which is why an \texttt{always io} clause should use the library's \texttt{Own} form or a \texttt{Kept} form with a claim about every session.
+
+The threat model's warning from Chapter~\ref{ch:04} belongs here: a contract about input and output describes a program's system calls rather than what ends up on disk. A reader who wants to promise that a file holds a particular string has to promise it through the calls that a \texttt{File} makes, and the \texttt{std} README describes the sessions and the logged kinds of file that make such a promise expressible. A first program should keep its claims about input and output to what the repository's \texttt{cat} program claims, which is a contract about calls for a run that may never end.
+
+\section{What a clause cannot say}
+
+Three limitations of the clause language shape how a beginner should write a contract. The first is that clauses cannot call Rattle functions. A clause can name a definition in \texttt{specs/} or in the prelude, so the vocabulary of a contract is whatever the specifications define. A programmer who wants to promise that a function returns a sorted list has to define what a sorted list is, in AnTT, in the specifications folder. That is a chore at first and becomes the shape of a well-described project.
+
+The second is that a clause sees mathematical values. A byte is a natural number and a vector is a list, so the clause cannot mention a pointer, a capacity or a buffer unless the type's model exposes them. A reader who wants a contract about a vector's capacity has to say so through the model or through a ghost field that exposes the capacity. This is the most common reason a contract a beginner writes does not mean what the beginner meant: the contract speaks about the model, and the model may not mention what the code's author cares about.
+
+The third is that a contract never rules out running out of stack. The guide states it plainly, and the reference adds that only a special limit rules out running out of heap, through the \texttt{try\_} methods. A contract about a recursive function is about what the function returns and whether it ends, not about how much stack it uses. A reader who needs a bound on resources has to say so in the build's attributes, where the reference's \texttt{stack\_size} attribute lives.
+
+\begin{example}[The division specification]\label{exm:10-divide}
+The statement document's division function has two behaviours at once. Under \texttt{total} it ends if no thread is starved, does no effects, requires a nonzero divisor, and returns the quotient. Under \texttt{partial} it may do any effects and may panic, but if it returns the quotient is right. The two triples are two conjuncts of one specification, and a caller picks one by a ghost argument named \texttt{triple}. A reader who sees a function with two such conjuncts has met the general case the clauses sugar.
+\end{example}
+
+\begin{warning}
+A \texttt{requires} clause is not checked at run time. Nothing stops a caller that has not proved it, because the only callers that reach the build are the ones the compiler checked. A program built with \texttt{--unproved} is outside that arrangement, and the repository says it makes no guarantees for such builds; the clause is a claim about verified callers, not a guard.
+\end{warning}
+
+\begin{withai}
+Ask the model to rewrite a function's clauses as one \texttt{spec}, in the bare form of the statement language, and then to read the \texttt{spec} back as two English sentences. A model that can move between the sugar and the predicate has understood the chapter; a model that reads \texttt{spec} as a different feature has not.
+\end{withai}
+
+\begin{alonebox}
+Take one function from your own code. Write its \texttt{requires}, its \texttt{ensures}, a name for the result, and the sentence it promises. Then mark which of the three limitations of this chapter applies to the sentence: vocabulary, model or resources.
+\end{alonebox}
+
+\begin{takeaway}
+A contract is a sentence about every run of a function, written in AnTT and never executed. Its clauses are sugar for one specification with a precondition, an allowance and a postcondition; the marks say whether it can panic or must end; and the clauses see models, not memory, unless the model says otherwise.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:10.1} Name the four sets of names a clause can see, and say what each provides.
+\item \label{ex:10.2} What is the difference between \texttt{requires} and \texttt{ensures} in terms of who must prove the proposition?
+\item \label{ex:10.3} Write the clause of \texttt{push} that uses \texttt{old} and \texttt{new}, and explain each name.
+\item \label{ex:10.4} A contract cannot call a Rattle function. What follows for a function that promises to return a sorted list?
+\item \label{ex:10.5} Why does a contract about a recursive function say nothing about stack usage, and where would a bound on stack go?
+\end{exercises}

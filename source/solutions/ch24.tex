@@ -1,0 +1,19 @@
+\begin{solution}{ex:24.1}
+Because the compiler executable statically links the proof assistant, which is currently unverified, and is built without checking proofs, and the bootstrap trusts the production implementation of the assistant in Rust. The repository rechecks the backend's proofs with the assistant alone to avoid trusting the executable to check itself.
+\end{solution}
+
+\begin{solution}{ex:24.2}
+The security page quotes the rule that a check does not defend against hostile build files or forged caches, so caches should not be shared with people or jobs that are not trusted. It is a rule about the inputs to a build rather than a claim about a proof, because the proof is about the program's behaviour and not about who wrote the build files or filled the cache.
+\end{solution}
+
+\begin{solution}{ex:24.3}
+The reviewer is the person who decides what a proved program claims: the person who reads the specification, the clauses, the axioms and the flags. The checker verifies a term against a statement and cannot see whether the statement is the one the reviewer means.
+\end{solution}
+
+\begin{solution}{ex:24.4}
+The specifications that changed, the axioms that were added, and the flags that were set or unset. A weakening can be one word in a long diff, while the three lists name the clauses before and after, so a reviewer can see at a glance whether the change was asked for.
+\end{solution}
+
+\begin{solution}{ex:24.5}
+Narrow the request to one file, contract or goal in the language's own vocabulary, explain that it is a reading of the reader's own program rather than an attack, and if the model still refuses, do that part by hand and record in the report that it was not done by the model.
+\end{solution}

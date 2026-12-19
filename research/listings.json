@@ -1,0 +1,578 @@
+[
+ {
+  "key": "threat-guarantee",
+  "path": "rattle/docs/THREAT_MODEL.md",
+  "first": 9,
+  "last": 17,
+  "note": "What a verified build guarantees.",
+  "width": 306
+ },
+ {
+  "key": "threat-trusted",
+  "path": "rattle/docs/THREAT_MODEL.md",
+  "first": 19,
+  "last": 29,
+  "note": "What is trusted.",
+  "width": 264
+ },
+ {
+  "key": "threat-machine",
+  "path": "rattle/docs/THREAT_MODEL.md",
+  "first": 31,
+  "last": 41,
+  "note": "The machine assumptions.",
+  "width": 230
+ },
+ {
+  "key": "threat-foreign",
+  "path": "rattle/docs/THREAT_MODEL.md",
+  "first": 43,
+  "last": 49,
+  "note": "Foreign code and axioms.",
+  "width": 483
+ },
+ {
+  "key": "threat-holes",
+  "path": "rattle/docs/THREAT_MODEL.md",
+  "first": 51,
+  "last": 58,
+  "note": "The known holes.",
+  "width": 626
+ },
+ {
+  "key": "threat-bugs",
+  "path": "rattle/docs/THREAT_MODEL.md",
+  "first": 61,
+  "last": 67,
+  "note": "Known bugs in the front end, and testing.",
+  "width": 498
+ },
+ {
+  "key": "readme-goals",
+  "path": "README.md",
+  "first": 8,
+  "last": 14,
+  "note": "The three goals of the language.",
+  "width": 521
+ },
+ {
+  "key": "readme-start",
+  "path": "README.md",
+  "first": 61,
+  "last": 66,
+  "note": "Getting started, and the skills.",
+  "width": 144
+ },
+ {
+  "key": "readme-security",
+  "path": "README.md",
+  "first": 68,
+  "last": 74,
+  "note": "Security considerations.",
+  "width": 438
+ },
+ {
+  "key": "readme-demos",
+  "path": "README.md",
+  "first": 42,
+  "last": 48,
+  "note": "The demos of the release.",
+  "width": 276
+ },
+ {
+  "key": "bootstrap-stages",
+  "path": "rattle/README.md",
+  "first": 13,
+  "last": 21,
+  "note": "The three stages of the bootstrap.",
+  "width": 272
+ },
+ {
+  "key": "getting-started",
+  "path": "rattle/README.md",
+  "first": 29,
+  "last": 38,
+  "note": "What the build needs and the first command.",
+  "width": 281
+ },
+ {
+  "key": "build-from-source",
+  "path": "rattle/README.md",
+  "first": 53,
+  "last": 62,
+  "note": "Building the compiler from source.",
+  "width": 447
+ },
+ {
+  "key": "max-code",
+  "path": "rattle/tests/programs/separate/a/src/lib.rt",
+  "first": 23,
+  "last": 29,
+  "note": "The function max and its contract.",
+  "width": 41
+ },
+ {
+  "key": "max-spec",
+  "path": "rattle/tests/programs/separate/a/specs/Lib.antt",
+  "first": 4,
+  "last": 9,
+  "note": "The specification larger.",
+  "width": 31
+ },
+ {
+  "key": "max-proof-head",
+  "path": "rattle/tests/programs/separate/a/proofs/Lib.antt",
+  "first": 4,
+  "last": 10,
+  "note": "The head of the proof file.",
+  "width": 47
+ },
+ {
+  "key": "max-proof",
+  "path": "rattle/tests/programs/separate/a/proofs/Lib.antt",
+  "first": 21,
+  "last": 22,
+  "note": "The proof of max.",
+  "width": 104
+ },
+ {
+  "key": "dialects-header",
+  "path": "rattle/tests/first_programs/word_frequency/src/main.rt",
+  "first": 1,
+  "last": 8,
+  "note": "The first line that makes a program a Rust-dialect program.",
+  "width": 79
+ },
+ {
+  "key": "freq-main",
+  "path": "rattle/tests/first_programs/word_frequency/src/main.rt",
+  "first": 37,
+  "last": 47,
+  "note": "The main of word_frequency.",
+  "width": 82
+ },
+ {
+  "key": "rpn-tokenize",
+  "path": "rattle/tests/first_programs/rpn/src/main.rt",
+  "first": 15,
+  "last": 29,
+  "note": "The tokenizer of rpn.",
+  "width": 65
+ },
+ {
+  "key": "grades-grade",
+  "path": "rattle/tests/first_programs/grades/src/main.rt",
+  "first": 30,
+  "last": 41,
+  "note": "Three methods of Student, one of them a grade.",
+  "width": 73
+ },
+ {
+  "key": "hello-main",
+  "path": "rattle/tests/programs/hello/src/main.rt",
+  "first": 4,
+  "last": 15,
+  "note": "The smallest program, and what its variants show.",
+  "width": 85
+ },
+ {
+  "key": "guide-dialect",
+  "path": "rattle/docs/GUIDE.md",
+  "first": 35,
+  "last": 48,
+  "note": "Starting without proofs.",
+  "width": 321
+ },
+ {
+  "key": "guide-linearity",
+  "path": "rattle/docs/GUIDE.md",
+  "first": 213,
+  "last": 232,
+  "note": "Types are linear unless they implement Drop.",
+  "width": 177
+ },
+ {
+  "key": "guide-crate-bazel",
+  "path": "rattle/docs/GUIDE.md",
+  "first": 19,
+  "last": 26,
+  "note": "A crate's BUILD.bazel.",
+  "width": 49
+ },
+ {
+  "key": "guide-now",
+  "path": "rattle/docs/GUIDE.md",
+  "first": 99,
+  "last": 106,
+  "note": "now, old and new, and the push clause.",
+  "width": 260
+ },
+ {
+  "key": "guide-contracts",
+  "path": "rattle/docs/GUIDE.md",
+  "first": 52,
+  "last": 71,
+  "note": "Contracts and the names in scope.",
+  "width": 304
+ },
+ {
+  "key": "guide-invariants",
+  "path": "rattle/docs/GUIDE.md",
+  "first": 110,
+  "last": 139,
+  "note": "Invariants and models.",
+  "width": 203
+ },
+ {
+  "key": "guide-goal",
+  "path": "rattle/docs/GUIDE.md",
+  "first": 147,
+  "last": 163,
+  "note": "The goals, what is known, and the proof.",
+  "width": 326
+ },
+ {
+  "key": "guide-default",
+  "path": "rattle/docs/GUIDE.md",
+  "first": 165,
+  "last": 179,
+  "note": "The default tactic and prove!.",
+  "width": 223
+ },
+ {
+  "key": "guide-missing",
+  "path": "rattle/docs/GUIDE.md",
+  "first": 275,
+  "last": 283,
+  "note": "What is missing.",
+  "width": 220
+ },
+ {
+  "key": "vec-model",
+  "path": "rattle/tests/programs/vec/vec/src/lib.rt",
+  "first": 16,
+  "last": 21,
+  "note": "The ghost model of a growable array.",
+  "width": 60
+ },
+ {
+  "key": "vec-push",
+  "path": "rattle/tests/programs/vec/vec/src/lib.rt",
+  "first": 40,
+  "last": 54,
+  "note": "push and its contract.",
+  "width": 97
+ },
+ {
+  "key": "vec-pop",
+  "path": "rattle/tests/programs/vec/vec/src/lib.rt",
+  "first": 56,
+  "last": 66,
+  "note": "pop and its two clauses.",
+  "width": 100
+ },
+ {
+  "key": "vec-at",
+  "path": "rattle/tests/programs/vec/vec/src/lib.rt",
+  "first": 68,
+  "last": 74,
+  "note": "at and its contract.",
+  "width": 56
+ },
+ {
+  "key": "vec-at-mut",
+  "path": "rattle/tests/programs/vec/vec/src/lib.rt",
+  "first": 76,
+  "last": 84,
+  "note": "at_mut and its contract.",
+  "width": 78
+ },
+ {
+  "key": "vec-invariants",
+  "path": "rattle/tests/programs/vec/app/proofs/Invariants.antt",
+  "first": 4,
+  "last": 30,
+  "note": "The invariants and measures of the app's loop.",
+  "width": 96
+ },
+ {
+  "key": "counter-count",
+  "path": "rattle/tests/programs/counter/src/main.rt",
+  "first": 12,
+  "last": 33,
+  "note": "count and its clauses.",
+  "width": 62
+ },
+ {
+  "key": "counter-main",
+  "path": "rattle/tests/programs/counter/src/main.rt",
+  "first": 83,
+  "last": 95,
+  "note": "The main of counter.",
+  "width": 74
+ },
+ {
+  "key": "score-trait",
+  "path": "rattle/tests/programs/separate/a/src/lib.rt",
+  "first": 8,
+  "last": 21,
+  "note": "A trait with a ghost member.",
+  "width": 102
+ },
+ {
+  "key": "programs-claims",
+  "path": "rattle/tests/programs/README.md",
+  "first": 72,
+  "last": 79,
+  "note": "What main's contract claims.",
+  "width": 375
+ },
+ {
+  "key": "programs-limits",
+  "path": "rattle/tests/programs/README.md",
+  "first": 97,
+  "last": 110,
+  "note": "What the claims don't say.",
+  "width": 302
+ },
+ {
+  "key": "programs-variants",
+  "path": "rattle/tests/programs/README.md",
+  "first": 3,
+  "last": 5,
+  "note": "Variants that must not prove.",
+  "width": 383
+ },
+ {
+  "key": "statements-spec",
+  "path": "rattle/compiler/proving/statements/README.md",
+  "first": 3,
+  "last": 17,
+  "note": "A contract is one spec.",
+  "width": 730
+ },
+ {
+  "key": "statements-limit",
+  "path": "rattle/compiler/proving/statements/README.md",
+  "first": 47,
+  "last": 66,
+  "note": "What a call may do.",
+  "width": 387
+ },
+ {
+  "key": "macros-contract",
+  "path": "rattle/docs/MACROS.md",
+  "first": 3,
+  "last": 18,
+  "note": "Contracts in macros.",
+  "width": 111
+ },
+ {
+  "key": "derivation-goals",
+  "path": "rattle/compiler/proving/derivation/README.md",
+  "first": 11,
+  "last": 33,
+  "note": "Goals, and the rules that make them.",
+  "width": 106
+ },
+ {
+  "key": "proofterms-writes",
+  "path": "rattle/compiler/proving/proof-terms/README.md",
+  "first": 24,
+  "last": 36,
+  "note": "What the proof terms are built from.",
+  "width": 832
+ },
+ {
+  "key": "skill-loop",
+  "path": "skills/rattle/SKILL.md",
+  "first": 13,
+  "last": 24,
+  "note": "The loop the model works in.",
+  "width": 298
+ },
+ {
+  "key": "skill-rust-habits",
+  "path": "skills/rattle/SKILL.md",
+  "first": 212,
+  "last": 222,
+  "note": "Rust habits that fail.",
+  "width": 290
+ },
+ {
+  "key": "skill-invariants",
+  "path": "skills/rattle/SKILL.md",
+  "first": 158,
+  "last": 167,
+  "note": "Invariants, loop by loop.",
+  "width": 266
+ },
+ {
+  "key": "skill-answer",
+  "path": "skills/rattle/SKILL.md",
+  "first": 169,
+  "last": 190,
+  "note": "Answering goals.",
+  "width": 261
+ },
+ {
+  "key": "skill-crate",
+  "path": "skills/rattle/SKILL.md",
+  "first": 26,
+  "last": 34,
+  "note": "A whole crate.",
+  "width": 62
+ },
+ {
+  "key": "skill-upperfile",
+  "path": "skills/rattle/SKILL.md",
+  "first": 36,
+  "last": 54,
+  "note": "src/lib.rt of a small crate.",
+  "width": 82
+ },
+ {
+  "key": "antt-skill-start",
+  "path": "skills/antt/SKILL.md",
+  "first": 7,
+  "last": 35,
+  "note": "What AnTT is and the commands.",
+  "width": 400
+ },
+ {
+  "key": "antt-worked",
+  "path": "skills/antt/SKILL.md",
+  "first": 50,
+  "last": 73,
+  "note": "A worked file.",
+  "width": 80
+ },
+ {
+  "key": "primer-five",
+  "path": "antt/docs/primer.md",
+  "first": 11,
+  "last": 24,
+  "note": "The five commands of AnTT.",
+  "width": 125
+ },
+ {
+  "key": "byhand-main",
+  "path": "rattle/docs/BY_HAND.md",
+  "first": 5,
+  "last": 19,
+  "note": "A program proved by hand.",
+  "width": 130
+ },
+ {
+  "key": "byhand-goal",
+  "path": "rattle/docs/BY_HAND.md",
+  "first": 38,
+  "last": 63,
+  "note": "The goal of a proof by hand.",
+  "width": 371
+ },
+ {
+  "key": "ffi-verdict",
+  "path": "rattle/compiler/backend/abi/ffi/README.md",
+  "first": 93,
+  "last": 103,
+  "note": "A verdict with foreign code.",
+  "width": 467
+ },
+ {
+  "key": "ffi-axiom",
+  "path": "rattle/compiler/backend/abi/ffi/README.md",
+  "first": 105,
+  "last": 123,
+  "note": "Writing an axiom.",
+  "width": 281
+ },
+ {
+  "key": "exprc-theorem",
+  "path": "rattle/examples/exprc/README.md",
+  "first": 35,
+  "last": 43,
+  "note": "The top-level theorem of the compiler.",
+  "width": 309
+ },
+ {
+  "key": "zlib-claim",
+  "path": "rattle/examples/zlib/README.md",
+  "first": 49,
+  "last": 66,
+  "note": "The contracts of compress and decompress.",
+  "width": 661
+ },
+ {
+  "key": "raytracer-layers",
+  "path": "rattle/examples/ray_tracer/README.md",
+  "first": 14,
+  "last": 22,
+  "note": "Three layers and two theorems.",
+  "width": 237
+ },
+ {
+  "key": "chunks-claim",
+  "path": "rattle/examples/chunks/README.md",
+  "first": 3,
+  "last": 5,
+  "note": "The postcondition for every chunk.",
+  "width": 219
+ },
+ {
+  "key": "rounding-claim",
+  "path": "rattle/examples/rounding/README.md",
+  "first": 3,
+  "last": 5,
+  "note": "Seventeen functions proved correctly rounded.",
+  "width": 408
+ },
+ {
+  "key": "agents-start",
+  "path": "AGENTS.md",
+  "first": 1,
+  "last": 10,
+  "note": "Read the matching skill before you write.",
+  "width": 177
+ },
+ {
+  "key": "core-ideas",
+  "path": "rattle/library/core/README.md",
+  "first": 5,
+  "last": 13,
+  "note": "The big ideas of core.",
+  "width": 736
+ },
+ {
+  "key": "std-ideas",
+  "path": "rattle/library/std/README.md",
+  "first": 9,
+  "last": 20,
+  "note": "The big ideas of std.",
+  "width": 722
+ },
+ {
+  "key": "refinement-theorem",
+  "path": "rattle/compiler/backend/refinement/README.md",
+  "first": 5,
+  "last": 9,
+  "note": "The theorem that carries contracts to the process.",
+  "width": 419
+ },
+ {
+  "key": "refinement-limits",
+  "path": "rattle/compiler/backend/refinement/README.md",
+  "first": 11,
+  "last": 17,
+  "note": "The limits of that theorem.",
+  "width": 266
+ },
+ {
+  "key": "backend-steps",
+  "path": "rattle/compiler/backend/README.md",
+  "first": 38,
+  "last": 52,
+  "note": "The steps of a build.",
+  "width": 356
+ }
+]

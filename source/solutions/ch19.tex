@@ -1,0 +1,19 @@
+\begin{solution}{ex:19.1}
+\texttt{AreUnused} says that the two shares have not yet been counted in the atomic's current value. It is the permission to add to a tally without losing a count: without it the shares could be counted twice or the counter could be shared with another thread.
+\end{solution}
+
+\begin{solution}{ex:19.2}
+A level is a ghost number attached to a mutex that makes taking it total on a fair run: the holder must release it or end the program, and the compiler can check that locks are taken in the right order. A mutex with no level may deadlock, and only partial code that holds no mutex with a level may take one.
+\end{solution}
+
+\begin{solution}{ex:19.3}
+Because the joining thread waits for the other thread, so the wait is a wait on a lock and the same ordering rules apply. A destructor may take a mutex at level 0, so a total spawn or join needs a lock limit above 2; a detached spawn does not, because nobody waits for it.
+\end{solution}
+
+\begin{solution}{ex:19.4}
+Because only the spawn rows of the runtime's contracts say that the new thread has a level. The helper's own contract has to derive the level from the spawn call, and the compiler's own proof does not have that row, so the wrapper is proved by hand in separation logic.
+\end{solution}
+
+\begin{solution}{ex:19.5}
+It shows that the proof refuses a mutual-exclusion protocol whose correctness depends on stronger ordering than acquire and release give. The counter's proof succeeds against the model because the lock has a level and the atomic has its contract; the variant's failure is evidence that the success means something about the model and not just about the syntax.
+\end{solution}

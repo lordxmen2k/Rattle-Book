@@ -1,0 +1,461 @@
+[
+ {
+  "id": "readme-root",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "The Rattle repository README",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:README.md",
+  "note": "The goals, the demos, the security considerations and the open questions of the release."
+ },
+ {
+  "id": "readme-lang",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Rattle: the language folder",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/README.md",
+  "note": "How the compiler works, how it bootstraps, its limitations and the build instructions."
+ },
+ {
+  "id": "agents",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Working with this repository",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:AGENTS.md",
+  "note": "Read the matching skill before you write, and build the compiler first."
+ },
+ {
+  "id": "guide",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "A guide to Rattle",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/docs/GUIDE.md",
+  "note": "The short guide: crates, contracts, proofs, the language and what is missing."
+ },
+ {
+  "id": "reference",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Rattle reference",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/docs/REFERENCE.md",
+  "note": "The detailed rules and the edge cases the guide leaves out."
+ },
+ {
+  "id": "byhand",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "A proof by hand",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/docs/BY_HAND.md",
+  "note": "Separation-logic proofs of code that follows a raw pointer."
+ },
+ {
+  "id": "macros",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Contracts in macros",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/docs/MACROS.md",
+  "note": "Provisional rules for contracts inside macros."
+ },
+ {
+  "id": "threat",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Threat model",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/docs/THREAT_MODEL.md",
+  "note": "The trusted base, the known holes and the assumptions of the proof."
+ },
+ {
+  "id": "threat-details",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Threat model: the details",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/docs/THREAT_MODEL_DETAILS.md",
+  "note": "The long form of the threat model, with the lists behind it."
+ },
+ {
+  "id": "skill-rattle",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Writing and proving Rattle",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:skills/rattle/SKILL.md",
+  "note": "The Rattle skill: the model's work loop, its rules and what it must not do."
+ },
+ {
+  "id": "skill-antt",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "AnTT, the AnTT skill",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:skills/antt/SKILL.md",
+  "note": "The AnTT skill: the other half of the model's instructions."
+ },
+ {
+  "id": "antt-readme",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "AnTT: the proof assistant",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:antt/README.md",
+  "note": "What AnTT is, its trusted base and how to read a proof file."
+ },
+ {
+  "id": "primer",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "AnTT: a primer for an agent that writes proofs",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:antt/docs/primer.md",
+  "note": "The long primer on AnTT: the commands, the language, the pitfalls."
+ },
+ {
+  "id": "first-programs",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "First programs",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/tests/first_programs/README.md",
+  "note": "The 26 programs in the Rust dialect, and what their verdicts say."
+ },
+ {
+  "id": "dialect",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "The Rust dialect",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/tests/dialect/README.md",
+  "note": "What changes in the Rust dialect."
+ },
+ {
+  "id": "programs",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "The programs",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/tests/programs/README.md",
+  "note": "The smaller verified programs and the variants that must not prove."
+ },
+ {
+  "id": "exprc",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "A Verified Compiler in Rattle",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/examples/exprc/README.md",
+  "note": "The compiler from a small expression language to x86 executables and its theorem."
+ },
+ {
+  "id": "zlib",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "A Verified zlib in Rattle",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/examples/zlib/README.md",
+  "note": "The three implementations, the shared specification and the measurements."
+ },
+ {
+  "id": "raytracer",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "A Verified Ray Tracer",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/examples/ray_tracer/README.md",
+  "note": "The rendering equation, the two implementations and the comparison with Embree."
+ },
+ {
+  "id": "chunks",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Parallel work on chunks",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/examples/chunks/README.md",
+  "note": "Parallel work on chunks of a slice and the postcondition for every chunk."
+ },
+ {
+  "id": "rounding",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Correctly rounded f32 functions",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/examples/rounding/README.md",
+  "note": "Seventeen float functions proved nearest to the real value."
+ },
+ {
+  "id": "core",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "core: the library every crate gets",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/library/core/README.md",
+  "note": "What core contains and how to read a contract from it."
+ },
+ {
+  "id": "std",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "std: the library for programs with an operating system",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/library/std/README.md",
+  "note": "What std contains and what a program must list."
+ },
+ {
+  "id": "statements",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Contracts: the statement language",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/compiler/proving/statements/README.md",
+  "note": "A contract is one spec; the other clauses are sugar for it."
+ },
+ {
+  "id": "derivation",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Derivations",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/compiler/proving/derivation/README.md",
+  "note": "The typing rules that prove a typed body; nothing here is trusted."
+ },
+ {
+  "id": "proofterms",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Proof terms",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/compiler/proving/proof-terms/README.md",
+  "note": "How a derivation becomes goals and a proof; AnTT checks the proof."
+ },
+ {
+  "id": "refinement",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "What the compiler proves",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/compiler/backend/refinement/README.md",
+  "note": "The theorem that carries contracts to the bytes of the executable."
+ },
+ {
+  "id": "ffi",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "Calling C and Rust",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/compiler/backend/abi/ffi/README.md",
+  "note": "Foreign calls take their contract as an axiom."
+ },
+ {
+  "id": "backend",
+  "authors": "Anthropic PBC",
+  "year": "2026",
+  "title": "The backend",
+  "where": "rattle repository at commit 3237c149",
+  "identifier": "repo:rattle/compiler/backend/README.md",
+  "note": "The backend takes MIR to an executable."
+ },
+ {
+  "id": "anthropic-verification",
+  "authors": "Anthropic",
+  "year": "2026",
+  "title": "LLMs are making formal software verification feasible at a much larger scale",
+  "where": "Anthropic research, 22 October 2026",
+  "identifier": "url:https://www.anthropic.com/research/formal-verification",
+  "note": "The 123 library experiment, the bugs found, and the limitations."
+ },
+ {
+  "id": "hn-thread",
+  "authors": "Hacker News",
+  "year": "2026",
+  "title": "Anthropic's Rattle Language",
+  "where": "news.ycombinator.com, 17-18 December 2026",
+  "identifier": "url:https://news.ycombinator.com/item?id=50953345",
+  "note": "The main discussion of the release."
+ },
+ {
+  "id": "hn-creators",
+  "authors": "Hacker News",
+  "year": "2026",
+  "title": "Questions answered by the creators",
+  "where": "news.ycombinator.com, 17-18 December 2026",
+  "identifier": "url:https://news.ycombinator.com/item?id=50954454",
+  "note": "The creators on the design and on releasing early."
+ },
+ {
+  "id": "issue-24",
+  "authors": "anthropics/rattle issue 24",
+  "year": "2026",
+  "title": "Some problems with the language and its purpose, mainly around reviewing specs",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/anthropics/rattle/issues/24",
+  "note": "The review-of-specifications argument, with two worked experiments."
+ },
+ {
+  "id": "issue-5",
+  "authors": "anthropics/rattle issue 5",
+  "year": "2026",
+  "title": "Did a model ever try to cheat a proof?",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/anthropics/rattle/issues/5",
+  "note": "The question of the model that weakens the contract."
+ },
+ {
+  "id": "issue-13",
+  "authors": "anthropics/rattle issue 13",
+  "year": "2026",
+  "title": "Will official rattlec binaries support reproducible builds? Just trying to set expectations",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/anthropics/rattle/issues/13",
+  "note": "The bootstrap wall and the request for prebuilt binaries."
+ },
+ {
+  "id": "issue-44",
+  "authors": "anthropics/rattle issue 44",
+  "year": "2026",
+  "title": "rattle.wiki, The unofficial community document website is under construction",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/anthropics/rattle/issues/44",
+  "note": "The unofficial community documentation effort."
+ },
+ {
+  "id": "issue-48",
+  "authors": "anthropics/rattle issue 48",
+  "year": "2026",
+  "title": "Add first-class support for macOS and other Unix-like systems",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/anthropics/rattle/issues/48",
+  "note": "The request for macOS support and the answer that says use a Linux VM."
+ },
+ {
+  "id": "issue-1",
+  "authors": "anthropics/rattle issue 1",
+  "year": "2026",
+  "title": "Fable 5.2 Safeguards triggering on inspecting the repo",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/anthropics/rattle/issues/1",
+  "note": "Models refusing to audit the repository as a cyber task."
+ },
+ {
+  "id": "rattleup",
+  "authors": "mikamika06",
+  "year": "2026",
+  "title": "rattleup: prebuilt binaries, an installer and a Docker image for Rattle",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/mikamika06/rattleup",
+  "note": "Unofficial binaries built from the same commit."
+ },
+ {
+  "id": "rattle-workshop",
+  "authors": "pete-builds",
+  "year": "2026",
+  "title": "rattle-workshop: a tested container recipe for bootstrapping the compiler",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/pete-builds/rattle-workshop",
+  "note": "A container route through the bootstrap."
+ },
+ {
+  "id": "rattlings",
+  "authors": "fkodom",
+  "year": "2026",
+  "title": "rattlings: small rustlings-style exercises for reading and writing Rattle",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/fkodom/rattlings",
+  "note": "Exercises not yet checked by the compiler."
+ },
+ {
+  "id": "rattle-doctor",
+  "authors": "Zdgsd",
+  "year": "2026",
+  "title": "rattle-doctor: can your machine run Anthropic's Rattle?",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/Zdgsd/rattle-doctor",
+  "note": "A readiness check for the bootstrap."
+ },
+ {
+  "id": "awesome-rattle",
+  "authors": "lahavi",
+  "year": "2026",
+  "title": "Awesome Rattle: a curated list of resources, guides, and tools",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/lahavi/awesome-rattle",
+  "note": "The community index of the release's first days."
+ },
+ {
+  "id": "rattle-by-example",
+  "authors": "mikamika06",
+  "year": "2026",
+  "title": "rattle-by-example: a guide site with annotated examples",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/mikamika06/rattle-by-example",
+  "note": "A community guide site."
+ },
+ {
+  "id": "parser-bugs",
+  "authors": "modulovalue",
+  "year": "2026",
+  "title": "Three bugs in Anthropic's verified Rattle parser",
+  "where": "modulovalue.com, December 2026",
+  "identifier": "url:https://modulovalue.com/blog/bugs-in-a-verified-parser/",
+  "note": "Valid programs the proved parser rejects, because the grammar of the surface language is trusted."
+ },
+ {
+  "id": "rattle-audit",
+  "authors": "dhruvildarji",
+  "year": "2026",
+  "title": "rattle-audit: lists what a person still has to review in a proved program",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/dhruvildarji/rattle-audit",
+  "note": "A community auditor for the review surface."
+ },
+ {
+  "id": "rattle-assure",
+  "authors": "EuanSmith2",
+  "year": "2026",
+  "title": "rattle-assure: reports what a project's proofs rest on",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/EuanSmith2/rattle-assure",
+  "note": "A community tool that reports unproved functions, axioms and FFI."
+ },
+ {
+  "id": "rattle-contract-review",
+  "authors": "TheTradoor",
+  "year": "2026",
+  "title": "rattle-contract-review: extracts contracts with Rattle's own parser and diffs them between commits",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/TheTradoor/rattle-contract-review",
+  "note": "A community tool that diffs contracts across commits."
+ },
+ {
+  "id": "rattlekit",
+  "authors": "ohernandezdev",
+  "year": "2026",
+  "title": "rattlekit: editor support and a linter for Rattle",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/ohernandezdev/rattlekit",
+  "note": "Editor support that shows proof goals as diagnostics."
+ },
+ {
+  "id": "rattle-playground",
+  "authors": "mikamika06",
+  "year": "2026",
+  "title": "rattle-playground: an unofficial online playground for Rattle",
+  "where": "GitHub, December 2026",
+  "identifier": "url:https://github.com/mikamika06/rattle-playground",
+  "note": "An online playground whose compiler adapter is not yet attached."
+ },
+ {
+  "id": "xenospectrum",
+  "authors": "XenoSpectrum",
+  "year": "2026",
+  "title": "Anthropic releases Rattle, a formally verified language",
+  "where": "xenospectrum.com, December 2026",
+  "identifier": "url:https://xenospectrum.com/en/anthropic-rattle-verified-zlib/",
+  "note": "A close reading of the zlib demonstration."
+ }
+]

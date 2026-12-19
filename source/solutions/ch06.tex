@@ -1,0 +1,19 @@
+\begin{solution}{ex:06.1}
+That every obligation the compiler generated was discharged, that the checker accepted the terms, and that the axioms used were printed (none, if the list is empty). The exit status is the reliable witness because an executable can remain on disk from an earlier successful build while the current one failed.
+\end{solution}
+
+\begin{solution}{ex:06.2}
+A \texttt{main} that prints has to be \texttt{\#[unconfined]}, and the README says an unconfined \texttt{main} claims nothing about its IO or its status. The mark that permits printing is the one that removes the claim; the repository's reading of \texttt{main}'s contract states it.
+\end{solution}
+
+\begin{solution}{ex:06.3}
+Take the entry about progress: \texttt{cp} is not proved to make progress, so a \texttt{cp} that hangs meets its claim, even one that has emptied its target. A user expects a command to finish and leave a copy; the contract says which calls the program may make and what its status is, not that it will get there.
+\end{solution}
+
+\begin{solution}{ex:06.4}
+The contract says the result equals the length of the list. Break the body, for example by returning the length plus one, or by returning a constant, and the build should refuse because the obligation can no longer be proved. A harmless edit in the same place, such as renaming a local, should still prove.
+\end{solution}
+
+\begin{solution}{ex:06.5}
+Because the verdict never claimed the program would not panic. It says the program is safe: no undefined behaviour. A panic is a defined behaviour, so the program can panic and still meet the verdict, as the repository states of its six first programs.
+\end{solution}

@@ -1,0 +1,19 @@
+\begin{solution}{ex:03.1}
+\texttt{rattle/} holds the language: compiler, program logic, standard library and examples. \texttt{antt/} holds AnTT, the dependent type theory and proof checker used for contracts and proofs. \texttt{x86-model/} holds a formal model of x86 processors and Linux processes, in Lean and AnTT.
+\end{solution}
+
+\begin{solution}{ex:03.2}
+The compiler is written in Rattle, so no compiled compiler exists to compile it the first time. Cargo builds AnTT; AnTT runs a small Rattle compiler written in AnTT, with a reference front end and a simple verified backend; that builds the real compiler, which then rebuilds itself until two optimizing builds agree byte for byte.
+\end{solution}
+
+\begin{solution}{ex:03.3}
+The language supports x86-64 Linux only, and the repository's answer to a request for other systems is to use a Linux virtual machine. The reader needs an x86-64 Linux machine with the resources the repository names for the bootstrap, or must use a container recipe from the community, which the book mentions but does not evaluate.
+\end{solution}
+
+\begin{solution}{ex:03.4}
+Almost any answer is defensible if it names a feature. Correctness down to the executable's bytes explains the verified backend and the refinement theorem. Fast compilation explains the incremental mode, the caches and the \texttt{.dev} command. Fast binaries explain the optimizing backend and its three code generators.
+\end{solution}
+
+\begin{solution}{ex:03.5}
+A passing proved build prints nothing except axioms and notes on unusual options, so silence means success. The executable can survive on disk after a later failed build, so a script must test the exit status of the build, as the reference says, and not whether a file exists.
+\end{solution}

@@ -1,0 +1,19 @@
+\begin{solution}{ex:09.1}
+\texttt{src/} holds the code and its contracts; \texttt{specs/} holds the AnTT definitions the contracts use; \texttt{proofs/} holds the proofs, which a reader need not read; \texttt{lemmas/} holds the proofs other crates may import, which a reader must read if the contracts cite them.
+\end{solution}
+
+\begin{solution}{ex:09.2}
+The rule names the crate, up to the first dot in the target's name. \texttt{proved = False} skips the proofs of the crate and of all crates below it, and no proved crate may depend on it.
+\end{solution}
+
+\begin{solution}{ex:09.3}
+Without the attribute the goals have to hold for a 32-bit \texttt{usize} as well as a 64-bit one, so a proof that an index fits a length must account for the narrower width. The attribute names the only target the crate supports.
+\end{solution}
+
+\begin{solution}{ex:09.4}
+A hand-written \texttt{PartialEq} or \texttt{Ord} impl states its function in \texttt{specs/Impls.antt} and proves its laws in \texttt{proofs/Impls.antt}. The laws, such as transitivity, are what code that sorts or searches may assume of the ordering.
+\end{solution}
+
+\begin{solution}{ex:09.5}
+Any three of: \texttt{static mut}, \texttt{union}, \texttt{repr(packed)}, \texttt{repr(C)} on enums, \texttt{asm!}, \texttt{core::arch}, \texttt{include\_bytes!}, procedural macros, build scripts, a package manager, rarer library methods, contracts for some iterators. A first project with one crate, numbers and lists, no threads and no foreign code needs none of them.
+\end{solution}

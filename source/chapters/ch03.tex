@@ -1,0 +1,114 @@
+\chapter{Rattle in One Page}
+\label{ch:03}
+\chapterlead{Rattle is a Rust-like language in which every function can carry a promise, a proof assistant called AnTT checks arguments that the promise holds, and a proved backend carries the claim to an executable. This chapter gives the whole shape, and the price of admission, before the reader meets a single clause.}
+
+\section{The three folders of the release}
+
+The repository holds three artefacts and the README lays them out in a table: the language itself, with its compiler, program logic, standard library and examples; AnTT, the dependent type theory and proof assistant in which contracts and proofs are written; and a formal model of x86 processors and Linux processes, in both Lean and AnTT \sref{The Rattle repository README}{Rattle, README}. The book reads the first two closely and visits the third only to say what it is for. A reader who wants the whole picture should hold the three in mind at once, because a claim about a program passes through all of them.
+
+The language folder explains how the parts sit together. Contracts are written in AnTT and attached to functions. The compiler turns each function into proof obligations over MIR, the compiler's intermediate representation, discharges the routine ones from the borrow checker's answer, and leaves the rest to a tactic or a hand-written proof. \texttt{unsafe} code is verified with everything else, so a verified program without foreign code has no undefined behaviour. A Rust dialect lets a program start from ordinary Rust without contracts and receive a memory-safety proof. The backend's theorem carries the claims down to the executable for programs without foreign code. And the compiler is written in its own language, so it bootstraps \sref{Rattle: the language folder}{Rattle, rattle/README.md}.
+
+\begin{definition}[MIR]\label{def:03-mir}
+\textbf{MIR}\idx{MIR} is the compiler's intermediate representation: the typed, control-flow graph form into which the front end lowers a Rattle program. The contracts are lifted into obligations about this form, the proof is a proof about this form, and the backend's theorem relates this form to the behaviour of the executable.
+\end{definition}
+
+\section{The goals the authors set}
+
+The README states three goals, and they are worth reading as the authors wrote them, because they explain choices that would otherwise look strange. The first is correctness: end-to-end verification of general-purpose programs, down to their executable's bytes running on the target processor, with memory safety by default and a clear statement of assumptions about the environment. The second is fast compilation: ten times faster debug builds than Rust and less than a hundred milliseconds from an edit to a binary in incremental mode. The third is fast binaries: a fully verified, self-hosted optimizing backend competitive with LLVM's.
+
+\rattlelisting{readme-goals}
+
+The book does not test those claims, and a reader should not take them as measured facts. What the goals explain is why the language has a proof assistant inside it and a backend that is itself a proved program. A backend has to be verified if the theorem is to reach the bytes; a bootstrap has to exist if the compiler is to be built from source without a prebuilt binary. The goals also explain the tone of the repository: a project aiming at scale builds for scale, with caches, incremental checking and a bootstrap that takes an afternoon.
+
+\section{AnTT in the crate}
+
+A Rattle crate keeps its AnTT in two folders. \texttt{specs/} holds the definitions that contracts use: in the running example, the word \texttt{larger}, defined as a conditional on two natural numbers. \texttt{proofs/} holds the arguments that the obligations are met. The split matters to a reader because it says what has to be reviewed. The repository's guide states the rule for reading a crate without opening its proofs: to learn what a crate promises, read its contracts, its \texttt{specs/}, the definitions that they import, and its Bazel file, since AnTT checks the proofs for you \sref{A guide to Rattle}{Rattle, guide}.
+
+A contract clause is an AnTT proposition. AnTT applies functions without parentheses, so \texttt{specs.larger x y} is how a person coming from Rust writes the call of a function on two arguments, and the guide reads it aloud as "the return value equals the larger of \texttt{x} and \texttt{y}". The clause sees mathematical values: a byte is a natural number, a vector is a list, and the equality written with a triple bar is equality of those values. The guide's sentence is the one to remember: the text within a clause's braces never runs.
+
+Inside a clause, a small set of names is in scope. Each parameter is available under its own name; an \texttt{ensures} clause calls the return value \texttt{result}; \texttt{specs} names the crate's own AnTT library; \texttt{types} names the definitions that the compiler generates for the crate's types and constants; and a prelude brings common definitions for numbers, lists and logic. Any other name has to be imported with a ghost block, which is the language's way of saying that the import exists for proofs and not for the running program.
+
+\begin{definition}[Contract]\label{def:03-contract}
+A \textbf{contract}\idx{contract} is the collection of clauses attached to a function: what it requires of callers, what it ensures of its result, and the marks that say whether it can panic or must end. It is written in AnTT, it never runs, and the compiler lifts it into \emph{proof obligations}\idx{proof obligation} about the function's MIR.
+\end{definition}
+
+\begin{example}[A specification and its use]\label{exm:03-larger}
+The definition of \texttt{larger} begins with the imports that bring the natural numbers, a less-than test and a conditional into the file. Its type says that it takes two natural numbers and returns one. Its single equation says that \texttt{larger} of \texttt{x} and \texttt{y} is the conditional on \texttt{x < y}, returning \texttt{y} when the test holds and \texttt{x} otherwise. The keyword that makes the definition unfoldable by proofs is what lets the obligation of \texttt{max} reduce to its two branches. Without it, the clause would name a word whose meaning was shut.
+\end{example}
+
+\section{The dialect that starts without proofs}
+
+A beginner does not have to write a contract on the first day. Rattle offers a Rust dialect, reached by a line at the top of a file or by giving the file the extension of an ordinary Rust source file. In the dialect, overflow and out-of-range indices panic, a float may be a NaN, and every type that the module declares can be dropped. The guide's example is the \texttt{normalize} function of the word-frequency program, and its point is that Rattle proves that function safe with no contract and no hand-written proof.
+
+"\texttt{Safe}" is a smaller word than "correct". The guide says in the same paragraph what the proof shows: only that the program is safe, so it may still panic, run forever or print the wrong answer. A reader who holds those two sentences together has understood the offer of the dialect, which is a way into the language for code that already exists, not a substitute for the contract.
+
+\section{What a build does}
+
+A build of a proved crate does four things in sequence. It reads the crate's source, its specifications and its proofs. It lowers the source to MIR and lifts each contract into obligations, which are collected into records with one field per claim. It calls AnTT, which checks the proof terms against those records. And it writes an executable only if the checker accepts every obligation.
+
+Two consequences of that sequence surprise readers. The first is that a passing proved build is quiet: the repository says a proved build that passes usually prints nothing, and its verdict prints any axioms and notes on unusual options. Silence is the success signal, and the exit status is the ground truth, because a previous build's executable can remain on disk after a later build fails. The second is that the build rechecks a crate after every edit, which is why the guide lists ways to look at one function at a time. The working command is \texttt{bazel run //PACKAGE:NAME.dev}, which rechecks only what changed and prints the open goals; the finishing line is \texttt{bazel build}, which exits zero only when nothing is left.
+
+\section{The bootstrap}
+
+The compiler is written in Rattle, so something else must compile it the first time. The repository uses AnTT for that. The README of the language folder states three stages: Cargo builds AnTT, which can run programs as well as check proofs; AnTT runs a small Rattle compiler that is itself written in AnTT, with a reference front end and a simple verified backend, which compiles the real compiler's source; and the compiler then rebuilds itself several times, ending with two optimizing builds that must match byte for byte.
+
+\begin{snapshotbox}
+The bootstrap is the part of the toolchain a reader is most likely to underestimate. The repository's own summary of the three stages says what has to be built before the first program can be compiled, and what the final executable does and does not guarantee.
+\rattlelisting{bootstrap-stages}
+\end{snapshotbox}
+
+The repository adds a sentence about the last build that a reader should carry into every later chapter: the final \texttt{rattle} executable is not verified, since it statically links AnTT and is built without checking proofs, and to avoid trusting it to check its own backend the repository rechecks those proofs with AnTT alone. A proof about a program is checked by a program; the checker is in the trusted base; the trusted base has a size and a list.
+
+\section{The price of admission}
+
+The language folder states the requirements without softening them: x86-64 Linux with AVX2, 16 GiB of memory, about 10 GB of disk, network access, gcc and Bazelisk for the simpler build; and the source bootstrap takes four to six hours on 12 cores with 32 GiB of memory, plus rustup and the x86-model folder beside it. The guide adds that the tests run unverified programs, take about ninety and forty-five minutes on 12 cores, and want 32 GiB of memory and 100 GB of disk.
+
+\rattlelisting{getting-started}
+
+A reader without such a machine is not shut out of the book. The chapters are written so that the object of study is on the page: the code, the contract, the goal and the rule that closes it. The build is a box of commands, not a prerequisite. A reader with a machine that can build it will find the repository's own instructions more accurate than any summary, and should follow them; a reader without one will still learn to read a contract, which is the skill the later chapters turn on.
+
+The snapshot also has a simpler route for a first look: \texttt{rattle build --unproved} skips all proofs and needs no Bazel, and the repository describes it as the fastest way to iterate. It is emphatic that it makes no guarantees for those builds, and that even safe code can corrupt memory in them. The book mentions the option only so that a reader who meets it in the documentation knows that it is the opposite of the thing this book teaches.
+
+\section{What the release contains}
+
+The repository's demos are the argument for the language, and Part V reads them. There is a verified compiler from a small expression language to x86 executables, whose specification is an interpreter and whose theorem says that the bytes it emits print what the interpreter returns. There is a verified zlib that the README says decompresses whole files about one and a half times as fast as libdeflate in a preliminary benchmark, with three implementations meeting one specification and even inline AVX-512 assembly proved. There is a verified ray tracer proved from the physics over real numbers down to floating point, SIMD and threads, whose specification is proved to converge to the rendering equation.
+
+\rattlelisting{readme-demos}
+
+AnTT has its own demonstrations, including a translation of nearly all of Lean's Mathlib, over 230,000 theorems checked, and the formal x86 model boots Linux. The book mentions them so the reader understands the scale at which the checker is used, and leaves them alone because they are not programs in the sense this book teaches. A reader who goes on to AnTT itself should begin with its primer, which the repository points to from the README.
+
+\section{What Rattle is not}
+
+Rattle is a research preview published on 17 December 2026 as one commit, under the Apache License. The repository says it is not maintained and not accepting contributions, and warns that it is not security audited and should not be used for deployment or for the verification of untrusted or malicious code. It supports x86-64 Linux and nothing else: a request for macOS and other Unix-like systems was answered with the advice to use a Linux virtual machine \sref{Add first-class support for macOS and other Unix-like systems}{anthropics/rattle, issue 48}. There are no official binaries; a request for reproducible prebuilt compilers is the subject of issue 13, and the repository's answer is the bootstrap \sref{Will official rattlec binaries support reproducible builds? Just trying to set expectations}{anthropics/rattle, issue 13}.
+
+\begin{definition}[Crate]\label{def:03-crate}
+A \textbf{crate}\idx{crate} is the unit a Rattle build compiles. It keeps its code and contracts in \texttt{src/}, the definitions its contracts use in \texttt{specs/}, its proofs in \texttt{proofs/}, the proofs other crates may import in \texttt{lemmas/}, and its build rule in \texttt{BUILD.bazel}. Its root is \texttt{src/main.rt} or \texttt{src/lib.rt}, and its name is the rule's name.
+\end{definition}
+
+\begin{example}[One build, four facts]\label{exm:03-build}
+A crate with a single proved function goes through the four steps of a build. Suppose the function is the \texttt{max} of Chapter~\ref{ch:02}. The front end reads its two-byte signature and its \texttt{ensures} clause and lowers the body to MIR. The prover turns the clause into one obligation. AnTT checks the one-line term that answers it. The backend, given that the whole crate was proved, compiles it and the refinement theorem applies. Four facts, in order: what the source meant, what the obligation said, that the term had the obligation's type, and that the executable agrees. Lose any one of them and the chain of the last chapter's diagram breaks at that link.
+\end{example}
+
+\begin{warning}
+The repository's README opens with a warning that it is not security audited. The book repeats the warning once here and does not repeat it again: a reader who is looking for a tool to protect a user from a hostile program has picked up the wrong instrument. Rattle protects a reader from a careless author, and its own list of assumptions is the first thing a careful author should read.
+\end{warning}
+
+\begin{withai}
+Ask the model to describe the four steps of a proved build and the three stages of the bootstrap, and to say at which step a proof is checked and by what program. Then ask it which of the steps is trusted rather than verified. A model that answers from memory of other proof assistants will name the wrong step; make it point at the repository's own documents.
+\end{withai}
+
+\begin{alonebox}
+On one page, draw the chain from a source file to a running process, as Chapter~\ref{ch:29} will do in detail: source, MIR, obligation, proof term, checker, backend theorem, executable, model of the machine. Mark each link with the word verified or trusted. Keep the page; you will compare it with the repository's threat model at the end of the book.
+\end{alonebox}
+
+\begin{takeaway}
+Rattle is a Rust-like language whose contracts are AnTT propositions, whose obligations are generated over MIR, whose proofs a small kernel checks and whose backend carries the claim to an executable on a model of the machine. It bootstraps in four to six hours on a large x86-64 Linux machine, has no official binaries, and is a research preview that says so.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:03.1} Name the three artefacts in the repository and say in one sentence what each is for.
+\item \label{ex:03.2} Why does the compiler need a bootstrap at all? What is the role of AnTT in the three stages?
+\item \label{ex:03.3} A reader has a laptop with an ARM processor and wants to try Rattle. What does the repository offer, and what does it require of the reader?
+\item \label{ex:03.4} The README lists three goals. Pick one and say what feature of the language exists because of it.
+\item \label{ex:03.5} Explain why a passing proved build can be silent, and what a script should test instead of the presence of an executable.
+\end{exercises}

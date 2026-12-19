@@ -1,0 +1,111 @@
+\chapter{Operators That Ask for a Proof}
+\label{ch:07}
+\chapterlead{In the Rust dialect an overflowing addition panics. In plain Rattle it is a goal. This chapter lists the operators that ask for an argument, shows where the obligation is named, and explains the clause that lets a caller pay the debt instead of the callee.}
+
+\section{Two ways to treat an overflow}
+
+Every language that treats integers as machine words has to answer what happens when a sum leaves the range of its type. C lets it wrap. Rust panics in a debug build and wraps in a release build, and offers explicit wrapping and checked methods to say which is wanted. Rattle's plain language takes a third path: arithmetic is not checked at run time, and each operator creates a proof obligation that the program must discharge.
+
+The guide states the reason in a sentence about the goal: Rattle is a language in which the type system cannot show that code is safe, so it asks for a proof \sref{A guide to Rattle}{Rattle, guide}. An addition of two bytes is safe when the result fits in a byte, and whether it fits is a fact about the values, not about the types. A proof has to show it for every value the code can reach, which usually means an invariant, a bound from a clause, or arithmetic on the length of a list.
+
+\begin{definition}[Proof obligation]\label{def:07-obligation}
+A \textbf{proof obligation}\idx{proof obligation} is a claim that the compiler generates from a program and that must be proved before the build succeeds. For an operator, the claim is that the operation does not overflow, divide by zero, shift out of range or index out of bounds. The obligation has a name, and the open goal prints it.
+\end{definition}
+
+\section{Where the obligations come from}
+
+The guide prints a table with one row per operator and the fact that must be proved for it. An addition, a subtraction, a multiplication and a negation need the result to fit in the type. A division and a remainder need the divisor to be nonzero and the quotient to fit. A shift in either direction needs a count that is not negative and is less than the width of the value. An index into an array or a slice needs the index to be in bounds. A range needs both ends in bounds, and for a string, the ends to fall on character boundaries. A cast needs the number to fit its new type, and a check on a \texttt{usize} has to allow for a thirty-two-bit width unless the crate says which target it supports. Arithmetic on a float needs the result not to be a NaN.
+
+A beginner should read the table as a map of where goals will come from. A function with no arithmetic, no indexing and no cast has no obligations from this chapter. A function with a loop that adds to a running total has one on every addition, and the only way to close them is an invariant that bounds the total. That is the reason the loop invariant is taught before the proof loop: without one, the arithmetic obligations of an ordinary loop are open.
+
+The compiler's derivation notes name the obligations after the variable that receives the value. An addition whose result goes to \texttt{sum} has a goal called \texttt{overflow\_add-sum}; a division by a variable \texttt{q} has \texttt{nonzero\_div-q}; a cast has a name like \texttt{cast-small}; a float addition has \texttt{not\_nan\_add-x}; an index has \texttt{in\_bounds-a} \sref{Derivations}{Rattle, derivation README}. A reader who sees one of those names in a build's output should read it as a sentence: the compiler wants the fact that the arithmetic on the named variable stays inside its type.
+
+\section{The clause that moves the debt}
+
+The most instructive obligation in the repository is the one the index accessor of the growable array takes on. The array is called \texttt{Vec}, in the \texttt{vec} test program, and its accessor returns a reference to the element at an index. It carries a \texttt{requires} clause, and the clause says that the index is strictly less than the length of the vector as it now stands.
+
+\rattlelisting{vec-at}
+
+A \texttt{requires} clause\idx{precondition} is a promise the caller makes. Inside the body the compiler may assume it, which is why the pointer arithmetic on the next line has no bounds check: the obligation was paid by whoever called. The README makes the point in its own words: this accessor of a \texttt{Vec} "has no bounds check, since each caller proves that the index is in bounds" \sref{The Rattle repository README}{Rattle, README}. The function's postcondition, the second clause, is the promise the callee makes back: the result is the element at that index, expressed in the specification's word \texttt{IsAt}.
+
+This exchange is the ordinary economy of the language. A function can be cheap in obligations if it is demanding of its callers. A library can put the arithmetic at the boundary where it can be justified once, and let every user rely on it. A beginner writing a first contract should notice the direction of the move: the obligation moves to the caller, where the facts that make it true are in scope, and does not disappear.
+
+\begin{example}[The accessor's two clauses]\label{exm:07-at}
+The accessor \texttt{at} has \texttt{requires \{ index < length self.now \}} and \texttt{ensures \{ specs.IsAt self.now index result.now \}}. The first is the caller's debt: no call will compile unless the caller can prove the index is inside the vector. The second is the callee's: the returned reference is the element at that index. The body is a single unsafe read through a raw pointer, and its safety is the proof that the first clause is a promise the caller keeps.
+\end{example}
+
+\section{An obligation the body must pay}
+
+Not every obligation can be moved. The function that appends to the vector has a body that doubles the capacity when the array is full. The new capacity is computed as twice the old length plus one, and the addition and multiplication in that expression are goals for the body to discharge. The contract that pushes the value onto the list does not bound the capacity; the argument is about the length of the list and the fact that the code only reaches the doubling branch when the length equals the capacity.
+
+\rattlelisting{vec-push}
+
+The listing shows the shape of an ordinary verification exercise. The code is what a programmer would write. The clauses on the signature say what the function promises to its callers. The obligations inside the body, which the listing does not show, are the arithmetic of \texttt{2 * self.len + 1} and the increment of \texttt{self.len}; both have names, both are discharged by the loop invariant that the append loop carries in the application's invariants file, and both are the subject of Chapter~\ref{ch:12}.
+
+\section{What the dialect does differently}
+
+In the Rust dialect of Chapter~\ref{ch:05}, the same addition that would be a goal in plain Rattle is a checked operation: it panics on overflow. The derivation notes say that a checked operator has no such goal, and that its statements are named as a call of its method would be, such as \texttt{add-sum}. The difference is worth holding clearly. The dialect buys freedom from proof obligations at the price of a possible panic; the plain language buys freedom from the panic at the price of an obligation. Neither is a free lunch, and the repository's two folders show both lunches on the same table.
+
+The dialect also shows how a programmer escapes an obligation on purpose. A method such as \texttt{wrapping\_add} says that the result wraps, and nothing needs proving, because wrapping is the claim. A float type such as \texttt{MaybeNan<f64>} says that a NaN is allowed. The guide adds a warning that the escape is narrower than it looks: only the operators and \texttt{f64::sqrt} rule out NaNs, so methods such as \texttt{mul\_add} and \texttt{hypot} can still produce one in a verified program \sref{A guide to Rattle}{Rattle, guide}. A reader who wants to reason about floating point should read the repository's rounding example, which is about exactly this subject.
+
+\section{The smaller print in the reference}
+
+The reference adds a list of cases where the compiler does not ask for an obligation at all, and knowing them saves a beginner from writing arguments that were never wanted. An unsigned division by a nonzero literal has no goal, nor does a shift by a literal less than a fixed width, nor a literal index below an array's literal length; so an array's pattern has none. A slice pattern has none, and a literal index below a length that the code has already tested has none until the slice changes. A function that must not panic and binds the rest of an array with a pattern needs one goal for the bind, and a signed division always has a goal for overflow even when the divisor is a literal. The reference states the rule in its derivation notes, and a reader who wants a complete list should read them rather than infer from this chapter.
+
+There is also a rule about the width of an index that surprises Rust users. Unless the crate lists the targets it supports, as in \texttt{\#![targets("x86\_64-linux")]}, each of its goals has to hold for a thirty-two-bit \texttt{usize} as well as for the sixty-four-bit one \sref{Rattle reference}{Rattle, reference}. A proof that a length fits in an index therefore has to say which width it means. The repository's own crates do not all need the attribute, because a goal about an index is often about a length that fits either width; a crate that casts or shifts a large value does need it.
+
+\begin{definition}[Overflow and its escape]\label{def:07-overflow}
+\textbf{Overflow}\idx{overflow} is the failure of an arithmetic result to fit its type. In plain Rattle an overflowing operator is a goal, not a runtime check; the programmer may discharge it with a proof, or choose a method that states the wrapping or the NaN as part of its meaning.
+\end{definition}
+
+\begin{warning}
+The \texttt{as} operator is not a safe conversion. A cast from a wider type to a narrower one has an obligation that the number fits; in the dialect it panics instead. A reader who has learned that casts are harmless in a language with fixed-width types will write a cast and meet a goal that is not obvious, which is why the cast has a name of its own in the obligations.
+\end{warning}
+
+\section{Where an arithmetic proof comes from}
+
+A reader who has never written a proof may wonder where the argument for an obligation comes from, since the code alone seems to say nothing about the values. The answer is in the clauses and the loops. The function's \texttt{requires} and the callee's \texttt{ensures} bring bounds into scope. A loop's invariant brings a bound that holds on every turn. The compiler's own facts about lengths and ranges are added. The tactic then has to combine them, and for arithmetic over the natural numbers the repository's tactics are strong enough that most bounds goals close by search alone.
+
+Two tactics do most of this work in a Rattle crate. \texttt{grind\_qf} searches with equalities, constructors and arithmetic and is the standard answer for small goals; \texttt{omega} decides linear arithmetic over the native natural numbers. The AnTT skill's table says which to reach for: \texttt{omega} for order or equation of native numbers, linear or after multiplying out, \texttt{grind} for goals with numbers together with equations, functions, cases, percentages and products, and \texttt{grind\_qf} for code that branches on booleans, enums or options, under an unfolding. A beginner does not choose between them at the first attempt; the default tactic tries \texttt{auto}, and the repository's programs carry that line in their \texttt{proofs/Lib.antt}.
+
+When several goals need the same fact, the skill gives a one-line remedy: state the fact once in the body with \texttt{prove!}. The guide shows the shape. A function that halves two numbers and adds them needs the fact that the sum is below 256; writing \texttt{prove! \{ left + right < 256 \};} adds a goal named \texttt{prove}, and later goals use it as \texttt{known.prove}. The fact never runs and is not part of the contract. It is a hint, and the reference is explicit that hints are not trusted: a \texttt{prove!} is in no statement.
+
+\begin{example}[A bound stated once]\label{exm:07-prove}
+The guide's example splits two values into halves and then adds them. The addition is the obligation; the half is the fact that makes it fit. Writing the bound before the addition lets the tactic that closes the addition use it. The same idea at a larger scale is the loop invariant: a bound stated once at the head of a loop serves every turn.
+\end{example}
+
+\section{Floating point and the NaN}
+
+The float row of the operator table is the one readers most often forget, because floating point is usually taught as a type that always produces a value. In Rattle's plain language, arithmetic on \texttt{f32} or \texttt{f64} needs the result not to be a NaN. The guide adds a limitation that a programmer should know: only the operators and \texttt{f64::sqrt} rule out NaNs. Methods such as \texttt{mul\_add} and \texttt{hypot} can still produce a NaN in a verified program, because their contracts do not say that the result is a number.
+
+The book's guidance for a first contract about floats is to keep it small and to borrow from the repository's own programs. The \texttt{quadratic} test program is about coefficients whose values never give a NaN and about a type whose bits are nondeterministic only for a NaN. The rounding example proves seventeen functions correctly rounded from the mathematics to the bit pattern. Both are the work of Part V's level of reading, not a beginner's first chapter; the point of naming them here is that the repository does not hide the difficulty. A float obligation is a real obligation, and the honest contract says what it can prove.
+
+\begin{definition}[Float obligation]\label{def:07-float}
+A \textbf{float obligation}\idx{float} is the goal that an arithmetic operation on \texttt{f32} or \texttt{f64} does not produce a NaN. It is discharged from the facts in scope, or avoided by choosing a type that permits a NaN or by proving a property of a method whose contract states what it returns.
+\end{definition}
+
+\section{Reading a goal about an operator}
+
+The skill describes what a reader sees when one of these obligations is open. The build names the goal, lists the facts that it may use, and prints the text to paste. For an arithmetic goal the facts are usually bounds: a length is at most some capacity, a counter is below a limit, a value came from a comparison. The first question to ask is whether the goal is true from the printed facts. If it is, a tactic such as \texttt{grind\_qf} or \texttt{omega} will close it. If it is not, the invariant or the callee's \texttt{ensures} is missing a bound, and the right move is to strengthen the contract rather than to query the goal.
+
+That method is the whole of Chapter~\ref{ch:15} stated early: true from the facts, close it; false from the facts, strengthen the fact. An operator is a good place to learn the method because the truth of the goal is a simple matter of arithmetic and the printed facts are short. A beginner who can decide a bounds goal can decide most of the arithmetic in a program, and the habits carry to the harder goals about lists and loops.
+
+\begin{withai}
+Give the model a function with arithmetic and no contract, and ask it to list each operator, the obligation it creates, and the fact that would discharge it. Then ask the model to write the smallest \texttt{requires} clause that makes the caller pay for the obligations inside. A model that answers with a test, or with an assertion added to the body, has not understood the question.
+\end{withai}
+
+\begin{alonebox}
+Take a loop in code you have written that adds to a total. Write the invariant that bounds the total, the addition that the invariant justifies, and the one input on which the bound fails. Do not run anything; the exercise is the discovery of where the bound lives.
+\end{alonebox}
+
+\begin{takeaway}
+In plain Rattle each arithmetic operator, shift, cast, index and float operation is a proof obligation with a name. A function can move an obligation to its caller with a \texttt{requires} clause; otherwise its body must discharge it, usually from a loop invariant. The dialect does not have these goals because it panics instead.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:07.1} List the operators that create a proof obligation and the fact each one needs.
+\item \label{ex:07.2} What does the \texttt{requires} clause of \texttt{at} promise, and why does the body need no bounds check?
+\item \label{ex:07.3} The function \texttt{push} doubles the capacity and adds one. Which obligations does that line create, and where does the proof of them come from?
+\item \label{ex:07.4} Explain the difference between a plain Rattle addition and a dialect addition, in terms of what the compiler asks and what the program does on overflow.
+\item \label{ex:07.5} Why would a crate that casts a large value need \texttt{\#![targets("x86\_64-linux")]} before its goals can close?
+\end{exercises}

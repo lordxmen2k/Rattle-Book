@@ -1,0 +1,19 @@
+\begin{solution}{ex:25.1}
+Any four of: a weakened postcondition that drops a conjunct; a strengthened precondition that assumes more of the caller; an added axiom; a function or crate marked unproved; a changed definition in the specification library; a clause whose pattern binds a variable or whose text misleads. Each changes either a statement in the specification or the route by which the build proves it.
+\end{solution}
+
+\begin{solution}{ex:25.2}
+Because the record's type is the function's obligation, and every field has to be filled; a hole stands for an unfinished term, not a proof. The checker reports the hole's goal and refuses to accept the record until the field is filled.
+\end{solution}
+
+\begin{solution}{ex:25.3}
+It extracts contracts with the language's own parser and diffs them between commits. A regular expression over source would be a second parser with its own bugs, so the tool's answers would be about the second parser's reading of the file rather than about the program's contracts.
+\end{solution}
+
+\begin{solution}{ex:25.4}
+The reported bugs were valid programs that the parser rejects, because the grammar of the surface language is trusted and not defined by the proof. It shows the edge of the trusted base: a bug in the trusted front end can refuse a valid program or compile it differently, while the logic's own proofs are untouched.
+\end{solution}
+
+\begin{solution}{ex:25.5}
+Because the tools list, diff and report; they do not read intent. Whether the specification is the one the reviewer meant is a person's judgement, and the tool's clean report is only a short list of things for that person to read.
+\end{solution}

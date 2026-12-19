@@ -1,0 +1,121 @@
+\chapter{The Edge of the Claim}
+\label{ch:04}
+\chapterlead{Every guarantee has an edge, and Rattle publishes its own in the threat model. This chapter places the edge: what is trusted, what the machine is assumed to be, what foreign code does to the claim, and which holes the authors already know about.}
+
+\section{The sentence a reader wants}
+
+A reader who hears that a program is verified wants to know what that buys. The honest answer has two halves: what the proof gives, and what the proof stands on. The first half is short. The threat model states that, given a correct trusted base, every run of a verified executable has no undefined behaviour for any input and any thread schedule, meets the contract of \texttt{main} including never panicking if the contract says so, and terminates if \texttt{main} is total, no thread is starved and Linux answers the runtime's calls. The authors also state plainly what the proof does not give: no claims about time, memory usage or side channels; a contract about input and output describes system calls rather than what ends up on disk; a program that overflows its stack immediately satisfies any contract. A verified program has to be run to know that it makes progress.
+
+The second half is longer, and it is the subject of this chapter. The threat model lists what is trusted, the assumptions about the machine, the effect of foreign code, the holes the authors know about, the bugs known in the front end, and how the code has been tested. The list is the reading list of a careful user.
+
+\begin{definition}[Front end]\label{def:04-frontend}
+The \textbf{front end}\idx{front end} is the part of the compiler that reads a source file and lowers it to MIR, including the reading of contracts. Its correctness is trusted rather than verified, and the repository describes it as best effort.
+\end{definition}
+
+\begin{definition}[Trusted base]\label{def:04-trusted}
+The \textbf{trusted base}\idx{trusted base} of a verification is everything that has to be right for the claim to hold and that is not itself proved by the system. In Rattle it includes the checker, the front end, the definitions of the semantics and the logic, the machine model, the driver, the executable that runs the checker, and the build system.
+\end{definition}
+
+\section{What is trusted}
+
+The repository's list of what is trusted is short enough to read whole. AnTT is trusted: its kernel, its elaborator and its cache, together with the interface to them; its kernel and elaborator are new and no person has read the kernel line by line. The front end is trusted, because proofs are about MIR and a bug in lowering source to MIR, or in reading a contract, would verify the wrong program or the wrong statement. The definitions are trusted: the semantics of MIR, the program logic and the statements of the theorems, including the standard library's contracts, which are what rule out heap overflows, use after free and double frees. The machine model is trusted, its Lean version tested and not proved to match real systems. The driver is trusted, the \texttt{rattle} executable is trusted because it statically links AnTT and is built without checking proofs, and the build is trusted, including Bazel, the rules, the caches and SHA-256.
+
+\begin{snapshotbox}
+The threat model's own summary of the trusted base is the clearest statement of the edge that the repository contains. It is reproduced here as the repository wrote it.
+\rattlelisting{threat-trusted}
+\end{snapshotbox}
+
+Two entries in the list are easy to skip over and should not be. One is the front end, because a reader who trusts the proof also has to trust the reading of the source that the proof was about. The other is the definitions, because the standard library's contracts are what make the words "no heap overflow" true: a proof about a vector is a proof that uses the library's promises about its buffer, and those promises are trusted rather than proved to be the right ones. The threat model says as much: "We also trust the standard library's contracts, which are what rule out heap overflows, use after free, and double frees."
+
+\section{The machine the proof believes in}
+
+The proof ends at a model. The repository assumes an x86-64-v3 processor that the model covers and a kernel that behaves as Linux 6.18 intends. Nothing checks the assumptions at run time, and a program can break some of them itself. The main ones are worth listing because they read like a description of a machine in a laboratory: no debugger is attached, no other process modifies the program's memory, the program never opens a special file such as its own memory in \texttt{/proc}, file descriptors 0, 1 and 2 are open at startup, resource limits leave enough room to start and no seccomp filter blocks a call the runtime needs, and the process receives only certain signals.
+
+\begin{snapshotbox}
+The assumptions about the machine are the part of the claim a reader is most likely to take for granted. The repository states them in a short list, with the warning that nothing checks them at run time.
+\rattlelisting{threat-machine}
+\end{snapshotbox}
+
+The model is known to miss some rare executions, and the theorems say nothing about them. The repository tests the Lean version of the model and assumes the AnTT version is equivalent. For a reader who will not read the model, the practical sentence is this: the guarantee is about a machine that behaves, and the list of ways a real machine may not is in the document. A server that runs in a sandbox, with the seccomp profile the runtime expects and the signals it expects, is a server close to the list. A desktop with a debugger attached is not.
+
+\section{Foreign code and the price of an axiom}
+
+A program can call C or Rust. Each foreign function's contract becomes an \emph{axiom}\idx{axiom}: a fact assumed without proof. The threat model's sentence about the cost is unusually direct: one false axiom voids every guarantee, including memory safety. Verifying a program prints its axioms and writes them to a file beside the executable, whose name ends in \texttt{.verdict.axioms}; the repository says to read them carefully, since a clause can assume more than it appears to.
+
+\begin{snapshotbox}
+Foreign functions enter a proof as axioms. The repository's own paragraph states the consequence without hedging, and names the file where the list is written.
+\rattlelisting{threat-foreign}
+\end{snapshotbox}
+
+The book works the mechanics of foreign calls in Chapter~\ref{ch:17}, including an example from the repository of a contract that looks harmless and is false. For this chapter the consequence is enough. A reader who is told that a program's proof is checked should ask, next, what axioms the build listed. The threat model treats a crate's own axioms the same way: a crate may opt into excluded middle and choice, verifying prints every axiom it used, and the authors expect the logic to be consistent with those two but say that it has not been proved.
+
+\section{The holes the authors know about}
+
+A better document than a book's summary is the repository's list of known holes, which is printed in the threat model and is worth its own reading. It names five in the summary. Stale caches have caused the checker to accept false statements, for example when an allowed axiom changed and files checked before that were still in use; the authors say they have used an earlier fault of that kind to verify a false contract, and that the ways they found are now refused or printed, but there may be others. Custom axioms can be made to depend on how their libraries are built and ordered if the checker infers part of one; the authors have used a contrived axiom of that kind to verify a false contract, and advise writing those parts out explicitly. Editing a file during a build can leave a result that describes its earlier text. A contract can mislead, as when \texttt{Some LIMIT} in a pattern binds a new variable and matches any \texttt{Some}. And a library may have unproved modules, so a library that builds can still have a false contract; rely only on its contracts from a verified program.
+
+\begin{snapshotbox}
+The list of holes is the repository's own, not a reviewer's. A reader who learns to test against it is already doing the work of Chapter~\ref{ch:25}.
+\rattlelisting{threat-holes}
+\end{snapshotbox}
+
+To those the threat model adds a list of known bugs in the front end, and the sentence is worth quoting in the text because it bears on every chapter up to the review: the front end's correctness is best effort, and it silently miscompiles some programs, for example by picking a different method than a reader would expect. Such programs can still be verified, since the proof describes the MIR the front end produced rather than the source as written.
+
+\begin{snapshotbox}
+The authors describe how the code has been tested and what the testing found. The paragraph is a fair model for how a claim about a proof tool should be stated: an audit was done, it found bugs, and the authors expect more.
+\rattlelisting{threat-bugs}
+\end{snapshotbox}
+
+\section{How the claim has been tested}
+
+A trusted base is not the same thing as an untested one. The threat model's final section says how the code has been checked: the front end has been compared against an independent compiler, the backend has been fuzzed against an interpreter of MIR, and AI agents have been used to attack and audit nearly all of the folder, though not AnTT or the machine model. The audit found no miscompilations in the verified backend for programs without foreign code, and it found dozens of bugs in the front end, foreign code support and contracts. Some are still open and unlisted, and the authors write that since every search has found something, a reader should expect more.
+
+\begin{snapshotbox}
+The repository's own account of testing is the best short statement of what a reader should expect from a research preview. It is quoted here so that the reader can compare it with the promise in the README.
+\rattlelisting{threat-bugs}
+\end{snapshotbox}
+
+This paragraph is the model for how a claim about a proof tool should be stated, and a reader can use it as a test for the claims of others. It says what was done, what was found, what was left out, and what is expected to remain. The book's own claims about the repository are made in the same spirit: a fact is stated with the document it comes from, and a claim about what a program does is the repository's claim, not a run of the book's own.
+
+\section{What the edge means at a desk}
+
+It is tempting to read a threat model as a list of reasons not to use a tool. The opposite reading is more useful. Each entry tells the reader what to do about it. The front end is trusted, so a reader who changes a definition that a contract uses should expect that the proof may need rechecking and that the build may describe a different program than the source read; the answer is a habit of rebuilding and reading the printed goals. The machine is assumed, so a program that takes paths from strangers needs a sandbox, as the repository says. Foreign code enters as an axiom, so a reader should read the printed axioms and not only the verdict. The known holes are listed, so a reader can test a build against them. And the contract can mislead, so a reader has to read the contract.
+
+\begin{definition}[Edge of the claim]\label{def:04-edge}
+The \textbf{edge of the claim}\idx{edge of the claim} is the line between what a proof establishes and what it assumes. In Rattle the edge is written down: the trusted base, the machine assumptions, the axioms of foreign calls, the known holes and the known front-end bugs. A claim read without its edge is a different and stronger claim than the one the repository makes.
+\end{definition}
+
+A reader may ask why a book for beginners spends a chapter on the edge so early. The answer is that the edge changes what a beginner should learn. If the proof were absolute, the skill to teach would be how to write an obligation and let the checker close it. Because the edge is drawn where it is, the skills to teach are three: how to read a contract, how to read a goal, and how to read a list of assumptions. The first is taught in Part III, the second in Part IV, and the third is taught by this chapter and practised in the last one.
+
+\section{The toolchain edge}
+
+A second edge belongs to the tool rather than to the logic. Rattle supports x86-64 Linux only. The bootstrap takes four to six hours on 12 cores with 32 GiB of memory, needs rustup and the x86 model in the folder beside it, and the result is an executable that is not verified. There are no official binaries. A reader who asks for one in the issue tracker is told, in effect, that the bootstrap is the installation; community projects offer prebuilt binaries and a container recipe, and Chapter~\ref{ch:30} lists them with the warning that they are unofficial \sref{rattleup: prebuilt binaries, an installer and a Docker image for Rattle}{mikamika06/rattleup}.
+
+A reader on macOS is told to use a Linux virtual machine \sref{Add first-class support for macOS and other Unix-like systems}{anthropics/rattle, issue 48}. A reader who wants a reproducible compiler is pointed at the bootstrap rather than at a release archive \sref{Will official rattlec binaries support reproducible builds? Just trying to set expectations}{anthropics/rattle, issue 13}. Neither answer is a defect in the book's telling; they are the state of the research preview, and they belong in the first part of the book because they shape who can follow along at a desk.
+
+\begin{example}[A contract that misleads]\label{exm:04-mislead}
+The threat model gives one example of a clause that says less than it appears to: writing \texttt{Some LIMIT} in a pattern binds a new variable called \texttt{LIMIT}, so the pattern matches any \texttt{Some}. The repository's skill states the remedy in one line: write the constant as \texttt{result ≡ Some types.LIMIT}. A reader who has seen the example once will recognise its family, which is the family of all clauses that look like a comparison and are a binding.
+\end{example}
+
+\begin{warning}
+The edge of the claim is not a disclaimer at the end of the book. A program verified inside the trust list is a different object from a program that happened to pass a test, and both are different objects from a program that a stranger can trust. The chapters on review and on the trusted base are where the edge becomes practice.
+\end{warning}
+
+\begin{withai}
+Give the model a contract and ask it to list every name in the clause that is bound rather than compared, and every definition the clause depends on. Then ask which axioms the build would print if the crate used a foreign function. A model that knows the repository's threat model will answer from it; a model reciting general advice will not mention the file of axioms.
+\end{withai}
+
+\begin{alonebox}
+Open the threat model in the snapshot and read one section aloud: the trusted base, the machine or the known holes. Then write, in two sentences, which of the assumptions the machine you are sitting at might violate. The exercise is the habit the book wants to leave behind.
+\end{alonebox}
+
+\begin{takeaway}
+A verified build is a claim about a model, checked by a trusted checker, over a trusted front end, on a trusted machine, with a published list of holes. The list is readable, short, and the first thing a serious user reads.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:04.1} Name four entries of the trusted base and say what each would have to get wrong for a claim to fail.
+\item \label{ex:04.2} Why does one false axiom from a foreign call void memory safety as well as functional correctness?
+\item \label{ex:04.3} Explain in your own words how a stale cache could make a checker accept a false statement.
+\item \label{ex:04.4} The threat model says a verified program that overflows its stack immediately satisfies any contract. What practical step does that imply before a verified program is shipped?
+\item \label{ex:04.5} A colleague says the front end is proved memory safe. What does the threat model say about the front end, and why does the distinction matter?
+\end{exercises}

@@ -1,0 +1,92 @@
+\chapter{A Counter and a Lock}
+\label{ch:19}
+\chapterlead{The counter program starts two threads that add to the same tally under a mutex and to the same atomic, and its claim is that the total is 200. This chapter reads the contract that makes the claim, the lock level that makes it total, and the variant the proof must refuse.}
+
+\section{The claim: no count is lost}
+
+The counter program's opening comment is its specification in one sentence: two threads count, both under a lock and with an atomic, no count is lost, and no thread waits forever \sref{The programs}{Rattle, programs README}. The program is the repository's worked example of threads, atomics and a mutex, and it is the third test in the folder that a beginner should open after the vector.
+
+The main's contract is as short as a claim can be. It is marked total, it has no precondition, and it says that the result is 200. A beginner can translate the claim: the program ends, without panicking, and when it ends the byte it returns is 200. The comment in the body explains the part of the claim that the number alone does not state: this thread starts one of its own, and its box is freed by another. A reader who has met the ownership rules of Part II knows how much work is behind that sentence: a box allocated on one thread and dropped on another is safe only if the value inside is sendable and the ownership predicate for the heap travels with it.
+
+\begin{definition}[Lock level]\label{def:19-level}
+A \textbf{lock level}\idx{lock level} is a ghost number attached to a mutex when it is created. A mutex with a level may be taken at the level's rank, and the level is what makes a total contract's claim about waiting true: the contract can say which locks it may take, and the compiler can check that a thread does not take a lock whose level is not above the locks it already holds.
+\end{definition}
+
+The shared library's document is where the level's rules are stated \sref{std: the library for programs with an operating system}{Rattle, std README}. A mutex without a level may deadlock, and only partial code that holds no mutex with a level may take one. With a level, taking the lock is total on a fair run, and whoever holds the mutex has to release it or end the program, even in partial code. Because it has to release it and a system call may block, the holder can do no IO meanwhile. Joining a thread counts as taking a lock, so the same levels rule out a deadlock there too. A thread has a level only if a total call started it, and only partial code joins any other. The thread locals that are dropped go before join returns; a destructor may take a mutex at level 0, so a total spawn or join needs a lock limit above 2, while a detached spawn needs none.
+
+\section{The loop under the lock}
+
+The first function of the program is not the main but the worker, and its contract is the one every other line is built from. It takes a reference to a leveled mutex over a tally, a reference to the atomic counter, and a pair of shares, one for the locked counter and one for the atomic. Its precondition says that the two shares are unused in the atomic's current value; its postcondition says that the result is the counted value for fifty items; its termination clause says that the function is total provided the lock limit allows this call to lock the mutex; and its panic clause says it never panics.
+
+\begin{snapshotbox}
+The worker's contract: the four clauses that make two threads adding fifty items each into a proved claim of 200.
+\rattlelisting{counter-count}
+\end{snapshotbox}
+
+A beginner should read the four clauses in the order they are written. The precondition \texttt{AreUnused} is the permission to add fifty to a tally that has not yet been counted by these shares. The postcondition \texttt{counted 50 shares} is the arithmetic fact that the result is fifty more than the starting value, for each of the two counters. The termination clause \texttt{MayLock} is the one that names the lock level: the function loops, and each turn locks and unlocks the mutex, so it ends if the lock may be taken at the caller's limit and the thread is not starved. The panic clause, a bottom, is the statement that no reachable branch panics.
+
+The body is two counters in one loop. On each of fifty turns the worker locks the mutex, adds one to the locked counter through the guard, unlocks the guard explicitly, and then adds one to the atomic counter through the atomic's own operation. The explicit unlock is not decoration: the guard's lifetime is the borrow, and the mutex's contract says the holder releases it, so the unlock is where the proof hands the lock back. The variable that counts the turns is ordinary arithmetic, and the loop's termination is the fact that the counter rises to fifty.
+
+The two additions are different proofs. The locked counter's addition is protected by the mutex, so the proof is about what the guard holds and about the lock's level. The atomic\idx{atomic} addition is an operation of the atomic type, and its proof is the atomic's own contract: the add-one returns the old value or the new, and the total is the same sum. The repository's names are the tell: the shares are \texttt{Part} for the locked part and \texttt{Share} for the atomic part, and their types carry a \texttt{Brand}, which is the program's way of saying that these shares belong to this counter and no other.
+
+\begin{example}[One turn of the loop]\label{exm:19-turn}
+A reader who wants to see the proof's shape should take one turn. The worker holds the unused shares; it locks the mutex, so the lock's level is beneath the limit; the guard lends it the tally, and adding one updates the tally and the share together. Unlocking gives the lock back, and the atomic add does the same for the other share. The loop's invariant is then the statement that the shares and the counters agree after every turn. Fifty turns later, the postcondition says that the two results are fifty more than the starts.
+\end{example}
+
+\section{Starting and joining two threads}
+
+The second function starts the two threads and joins them. It takes a tally and two left shares and right shares, requires that the shares are new and distinct, ensures that the result is 200, and its termination clause says that the lock limit is above two. It creates the leveled mutex with \texttt{Mutex::with\_level}, creates the atomic counter and its two shares, and calls the thread join with two closures, one for each worker. Each closure states its own precondition, its own postcondition and its own termination clause, and each clause names the lock limit of the child call.
+
+The text of the join is worth reading as an example of a higher-order contract. The join takes two closures, each a function from no arguments to a result, and the closures' contracts are written in the call. A closure's precondition is about the values it captures, and its postcondition is about the value it returns. The outer function's proof is obliged to check that each closure's precondition holds when the thread starts, and the join's result carries each closure's postcondition. That is why the outer termination clause can mention both the level limit and the child calls: the join waits for both threads, and the threads only end if their own conversions allow it.
+
+The last line of the function combines the results. It takes the inner value out of the mutex and adds the two parts with the tally's own total operation, and it adds the two atomic shares with the atomic's total operation. The sum of the two parts is 200 because each worker's postcondition gives fifty for each counter. The claim is composition of claims: each worker says fifty, and the function says that two fifties are a hundred for each of two counters.
+
+\section{The main and the box}
+
+The main creates the worker from the counter's module and starts it on a new thread through a helper, with the box allocated inside the closure and freed by the thread that joins it.
+
+\rattlelisting{counter-main}
+
+The helper is the third function in the file, and its comment says why its proof is not the compiler's: only the spawn's rows say that the thread has a level, so the helper is proved by hand. Its signature is generic in a function type and a result type, both sendable and static, with the function taking no arguments and giving a result and the result being droppable. Its contract computes the pre- and postcondition from the trait's ghost members, which is the general form of a higher-order clause; its termination clause is a conjunction of the lock limit, the closure's own termination and the drop's termination; and its panic clause is the statement that a panic happens at some limit of the call's allocation. The body is one call to spawn joined immediately.
+
+The main's total claim therefore rests on the helper's by-hand proof. A reader who has read Chapter~\ref{ch:17} can picture the script: the spawn row, the join row, the level, the ownership of the closure's captured values and the box that crosses to the child. The program is the repository's demonstration that a by-hand proof can be a small wrapper around an ordinary program, and that the guarantee of the ordinary program does not have to be rebuilt by hand.
+
+\section{The variant that must not prove}
+
+The programs document's table has a row for the counter and a second program beside it: the row reads counter and dekker, and what the pair shows is starting and joining threads, atomics and a mutex \sref{The programs}{Rattle, programs README}. The counter exits with 200 and the dekker program exits with 0. The column that a reviewer should read is the one headed must not prove, and for this row it says: Dekker's lock with only acquire and release.
+
+The entry is a compressed lesson about what a proof of concurrency is for. Dekker's algorithm is the classic two-thread mutual exclusion protocol built from a flag per thread and a turn variable, and its correctness depends on the order in which the two threads' reads and writes become visible to each other. A version built from atomics with only acquire and release ordering does not exclude both threads from the critical section, and the repository's test suite contains exactly that version to check that the prover refuses it. A beginner should notice that the refusal is the feature: if the proof had accepted the weak version, the proof would have said that mutual exclusion follows from two flags, which is false on the machine the model describes.
+
+The row is also an entry in the book's larger argument. A proof is only as strong as the model it is proved against, and the model here includes the ordering of the machine's memory operations. The counter's own proof succeeds because the lock it uses has a level and an ownership discipline, and because the atomic's operations have contracts that say what ordering they give. The variant's failure is what tells a reader that the counter's success means something.
+
+\section{Fair runs and total claims}
+
+The programs document states the condition under which a claim to end is worth reading: a claim to end holds only of fair runs, in which no thread is starved, and any system call may block, so a program that does IO has no such claim \sref{The programs}{Rattle, programs README}. A beginner should take the condition seriously, because it is the difference between a claim about the program and a claim about the operating system's scheduler. The counter's main is total because it makes no system call, and its lock has a level, so the only waiting is for another thread of the same program, and a fair run\idx{fair run} is one in which that other thread gets a turn.
+
+The reader meets the same condition in every clause that a worker states. The worker's termination clause says that the function is total if the lock limit allows the lock and no thread is starved; the join's clause says the same for the two children; the main's mark says it for the whole program. The condition is not hidden in a footnote or assumed in silence: it is written in the contract, and the guide's account of a total function says that the function does not panic and ends if no thread is starved, and that a system call may block, so total code does no IO. A program whose contract wants to end and also wants to print has to be unconfined, and an unconfined main claims nothing about its own exit.
+
+There is also a reason the level is a number and not a word. A level orders the locks a thread may hold at once: a thread that holds a level-one lock may take a level-two lock and not the reverse, so a cycle of waits cannot close. The worker's total clause says this call's lock limit is above the level it locks; the main's clause says the limit is above two because the join counts as a lock and the destructor may take level zero. A reader who keeps the numbers in mind can check a contract by arithmetic, which is the modest joy of a well-chosen ghost parameter.
+
+\section{What the counter teaches}
+
+The counter is Part V's answer to the question a reader asks after a proof of a single function: what does a whole program with threads and a lock look like when it is proved? The answer has five parts. A claim names the number 200 and the fact that the program ends. A worker's postcondition counts fifty uses of each counter, and the count is parameterised by shares that the type system keeps distinct. A lock with a level makes the waiting claim total, and the level is checked rather than hoped for. A join is a lock, so its level is a fact the proof needs. And a wrapper whose proof is by hand shows that the seam between the compiler's proof and the logic is small enough for a person to read.
+
+\begin{withai}
+Ask the model to list the clauses of the worker's contract and say, for each one, which fact in the body is responsible for it. Then ask it which clause would remain open if the mutex had no level. A model that answers that the \texttt{MayLock} clause would remain open has read the std library's document; a model that says nothing changes has not.
+\end{withai}
+
+\begin{alonebox}
+Read the worker's contract and write on one line the four facts it states. Then imagine the loop were fifty-one turns rather than fifty, and say which clause would fail and why. The exercise is the contract in the form a person can check.
+\end{alonebox}
+
+\begin{takeaway}
+A mutex with a level makes waiting ceaseless a proved fact, and a join counts as taking a lock; the worker's contracts count shares and name the limit, the main's total claim rests on a small by-hand wrapper, and the dekker variant exists to show that the proof refuses a lock built from weaker ordering. A concurrency proof is a claim about the model's memory and about the shares a thread holds.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:19.1} What does the worker's precondition \texttt{AreUnused} mean, and why is it needed before counting?
+\item \label{ex:19.2} What does a lock level do, and what can partial code do with a mutex that has none?
+\item \label{ex:19.3} Why does joining a thread count as taking a lock, and what limit does that put on a total spawn or join?
+\item \label{ex:19.4} The helper that starts the worker on a new thread is proved by hand. Why, according to its comment?
+\item \label{ex:19.5} The dekker variant must not prove. What does its refusal tell a reader about the counter's success?
+\end{exercises}

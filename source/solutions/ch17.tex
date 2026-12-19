@@ -1,0 +1,19 @@
+\begin{solution}{ex:17.1}
+A by-hand proof is a separation-logic script that steps through a function's MIR and tracks the memory the function owns. The term \texttt{implementing} is the step that takes the source function, its contract, the setting and the well-formedness conditions and starts the script, so each later step corresponds to one statement of the MIR.
+\end{solution}
+
+\begin{solution}{ex:17.2}
+Every script starts with \texttt{"pre"}, assertions that hold when the function begins; \texttt{"alive"}, the tokens that keep the lifetimes from ending; and \texttt{"thread"}, what the thread holds, which calls borrow and which \texttt{leaving} gives back.
+\end{solution}
+
+\begin{solution}{ex:17.3}
+The contract of a safe import is assumed at every call, on every thread, in every run. The threat model says a safe function with no clause is still assumed to be safe at any arguments, to give valid values of its types and not to exit, so a function that takes a raw pointer and has no starred clause is assumed to touch nothing there. A caller that passes an uninitialised pointer can then prove an old value it should not.
+\end{solution}
+
+\begin{solution}{ex:17.4}
+The verdict prints each axiom with its type and the definitions that it relies on as the compiler resolved them. It writes the list beside the executable, with the suffix that marks it as the axiom list, and the build rule also names the same paths.
+\end{solution}
+
+\begin{solution}{ex:17.5}
+Because the theorem of the program is proved under the assumption that every axiom holds. If one axiom is false at one call or one thread, and the program can make that call, the assumption is false and the proof's conclusion no longer follows; the verdict's guarantees are one theorem with the axioms as premises, so all of them fall together.
+\end{solution}

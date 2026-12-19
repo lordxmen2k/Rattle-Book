@@ -1,0 +1,122 @@
+\chapter{What a Proof Is, and What It Is Not}
+\label{ch:02}
+\chapterlead{A proof in Rattle is a term that a small checker accepts. This chapter shows one, for a function of two bytes, and then lists what the proof does not say, because a reader who knows only what a proof is will over-read it.}
+
+\section{A function with a promise}
+
+The function the book will use again and again is \texttt{max}, from the repository's \texttt{separate} test program. It takes two bytes and returns the larger. The word "larger" is not part of the language; it is defined, for the specification, in an AnTT file of the crate. The code stands beside the promise it must keep.
+
+\rattlelisting{max-code}
+
+What the function promises is written on the line that begins \texttt{ensures}. Read it aloud: the result equals \texttt{larger}, applied to \texttt{x} and to \texttt{y}. The function also carries the mark \texttt{\#[total]}, which the book meets properly in Chapter~\ref{ch:07}; for now, it says the function ends and does not panic. The body is an \texttt{if}: if \texttt{x} is less than \texttt{y}, give back \texttt{y}; otherwise give back \texttt{x}.
+
+The specification is one definition of one word. It lives in the crate's \texttt{specs/} folder, and it is written in the same language as the contracts, because a contract can mention only definitions that the prover can unfold.
+
+\rattlelisting{max-spec}
+
+The first three lines bring names into the file: the natural numbers, the less-than test on them, and the conditional. The fourth says that \texttt{larger} has two natural-number arguments and a natural-number result. The fifth defines it: \texttt{cond} of the comparison, then \texttt{y}, then \texttt{x}. In the way AnTT applies functions, without parentheses, that is "if \texttt{x} is less than \texttt{y}, then \texttt{y}, else \texttt{x}". The keyword \texttt{abbrev} says that proofs may look through the name to the definition, which is what allows a proof to reason about it.
+
+\begin{definition}[Verification]\label{def:02-verification}
+\textbf{Verification}\idx{verification} is the activity of showing that a program meets a stated specification. In this book it names the particular arrangement Rattle uses: the specification is a contract in AnTT, the obligations are generated over the intermediate representation, the proof is a term checked by a kernel, and the claim is carried to an executable by a theorem about the backend.
+\end{definition}
+
+\begin{definition}[A proof in this book]\label{def:02-proof}
+A \textbf{proof} of a function is a finite term accepted by the proof checker, whose type is the record of obligations that the function generates from its contract. The \textbf{checker}\idx{checker} is the small program that accepts or rejects the term. The \textbf{obligation}\idx{proof obligation} is one field of that record: for \texttt{max}, the single obligation is that the returned value is \texttt{larger x y}.
+\end{definition}
+
+\section{The proof itself}
+
+Here is the whole proof for \texttt{max}. Two lines at the top of the file set it up, and the first of them says which proof assistant generated the names.
+
+\rattlelisting{max-proof-head}
+
+Every proof file in a crate begins with those two lines and a \texttt{mod} line. The name after \texttt{mod} is \texttt{proofs} in \texttt{Lib.antt}, and is usually the name of the file elsewhere. Then come the imports: the obligations the proof will answer, and the names it will use. The proof of \texttt{max} is one line.
+
+\rattlelisting{max-proof}
+
+The label before the colon is the name of the obligation record. The term after the equals sign is a \texttt{record} with one field, \texttt{returns}. The field's value is a function from \texttt{known} to a tactic call. What is \texttt{known}? It is the record of the facts that are available at the goal. Here the code branched on an \texttt{if}, so the facts include which branch was taken, under the name \texttt{if-x-y}. The tactic \texttt{elim} is a case split, like a match with one arm per branch: in the first arm the test was true, in the second it was false, and in each case \texttt{grind\_qf} searches with equalities and arithmetic and finds the proof.
+
+A reader new to proofs may feel that the last paragraph moved quickly. It did, deliberately. The point of this chapter is the size of the object, not its vocabulary. Three files, three listings, one field in one record: the code, the word it mentions, and the term that fills the hole. Part IV reads the same proof slowly and teaches the loop that produces such terms. Here the object is on the table.
+
+\begin{example}[The single obligation of max]\label{exm:02-max}
+The contract says \texttt{result ≡ larger x y}. The body returns either \texttt{y} or \texttt{x}. To prove the obligation is to prove, in the first branch, that \texttt{y ≡ larger x y} given \texttt{x < y}, and in the second that \texttt{x ≡ larger x y} given that the test was false. Both follow immediately once \texttt{larger} unfolds to the conditional it was defined as. The tactic \texttt{grind\_qf} is what performed those two steps, and the checker is what accepted the result.
+\end{example}
+
+
+\subsection{The chain a verification claim travels}
+
+A verification claim has to travel from the text in the file to the bytes that run. The travel has three legs, and each leg is owned by something different. The first leg is the front end: it lowers the source, with its contracts, into the compiler's intermediate representation. The repository's README says that Rattle has fully defined formal semantics on that representation, that a function's contracts are lifted into proof obligations over it, and that the front end is trusted because the surface language has no defined semantics at this snapshot \sref{The Rattle repository README}{Rattle, README}.
+
+The second leg is the proof. The obligations are about the intermediate representation, and AnTT checks the term that answers them. This is the part that is verified in the narrow sense: the kernel rechecks each term, and the repository states that nothing in the derivation or the proof-term generator is trusted, since the checker examines their output.
+
+The third leg is the backend. Each backend has to prove that it preserves the program's semantics, and the folder \texttt{compiler/backend/refinement} states the theorem, \texttt{IsCompiledFrom}, that connects the intermediate code to a process on a model of x86-64 and Linux \sref{What the compiler proves}{Rattle, refinement README}. The repository's threat model then lists what remains trusted: the checker, the front end, the definitions, the model, the driver, the executable that runs the checker, and the build system \sref{Threat model}{Rattle, THREAT\_MODEL.md}. The list is short enough to read in a sitting and is worth the reading; Chapter~\ref{ch:29} reads it line by line.
+
+\begin{definition}[Verification]\label{def:02-verification}
+\textbf{Verification}\idx{verification} is the activity of showing that a program meets a stated specification. In this book it names the particular arrangement Rattle uses: the specification is a contract in AnTT, the obligations are generated over the intermediate representation, the proof is a term checked by a kernel, and the claim is carried to an executable by a theorem about the backend.
+\end{definition}
+
+Nothing in the chain defends against a hostile author. The repository's threat model is explicit: it does not defend against hostile source code, dependencies or build files, or against an attacker on the build machine. A reader who comes to the book with the phrase "formally verified" and the picture of a certificate that will protect a user from a malicious program has the wrong picture. The thing being offered is protection from a careless or optimistic one, including a model that is looking for a shortcut. The threats the book teaches the reader to look for are therefore of a particular kind: a weak clause, a misleading pattern, an axiom that assumes too much, a definition that was never read.
+
+\section{What the proof is not}
+
+The word "proof" carries more weight in ordinary speech than it does here. The list of things this proof does not say is long, and a reader who skips it will be surprised later.
+
+It is not a test. No input was run. The proof mentions \texttt{x} and \texttt{y} as symbols, and the obligation quantifies over all values of a byte. A proof that succeeded for one pair and failed for another would not be a proof of the same claim.
+
+It is not a prediction of what the program prints. It says that the return value is the larger of the arguments; it says nothing about standard output, which the function never touches. A program's contracts can describe input and output, and the repository has examples that do, but a contract only says what it was written to say.
+
+It is not a statement about time, memory or side channels. The repository's threat model says so in its summary: it makes no claims about time, memory usage or side channels \sref{Threat model}{Rattle, THREAT\_MODEL.md}. A function may take a long time or a great deal of memory and still meet its contract. If the function is marked total, the contract does say that it ends, but not how quickly.
+
+It is not a statement that the program runs at all in the world. The proof is about the intermediate representation that the compiler produces, and the backend's theorem carries the claim to an executable on a model of x86 and Linux. The model is tested, not proved to match the machine on the desk. Chapter~\ref{ch:29} walks through what is assumed.
+
+It is not immune to a wrong specification. The proof shows that the function meets the contract. If the contract says something weaker than you meant, the proof is still valid and your program is still wrong. This is the single most important sentence in the part of the book about review, and it comes back in Chapter~\ref{ch:26}.
+
+It is not the whole of the build. The front end, which lowers the source you wrote into the representation the proof is about, is trusted rather than verified. A bug there means the obligation described a different program from the one you read. The repository lists known cases of this in its threat model, and the front end's own README says that its correctness is best effort.
+
+\begin{warning}
+A proof is evidence about the code as the prover understood it. If the front end misread the source, the proof is about what the prover built, not about the text on the screen. Read the contract and the definitions; trust the proof, but not the reading of it.
+\end{warning}
+
+\subsection{What kind of checker this is}
+
+AnTT is a dependent type theory with Agda-like syntax and a Cartesian cubical core, as its primer says in its opening lines \sref{AnTT: a primer for an agent that writes proofs}{AnTT, primer}. For a reader who has used Lean or Agda, the differences that matter in this book are three. A proof is a term, not a script: there are no tactic scripts, and the tactics \texttt{rw}, \texttt{simp}, \texttt{omega} and \texttt{grind} are terms that stand wherever a proof is expected. A proof therefore has a type that the checker compares against the goal, and the checker's answer is yes or no. And there is no tactic state: a tactic takes its goal and context as arguments and returns a term, which is why the same term can be printed, rechecked, and cached.
+
+The second difference concerns definitions. A definition in AnTT is opaque by default: it does not compute for its users until a line of the signature opens it, with \texttt{unfolding}, or the definition was marked \texttt{abbrev}. That is a design choice for scale, since a checker that unfolds everything is slow and a proof that relies on unfolding is brittle. For a beginner it produces the commonest message in the language, that a definition "does not unfold here", and Part IV teaches what to do about it.
+
+The third difference is the one the repository cares most about. AnTT was designed for large projects consisting mainly of agent-written proofs, and its implicit and instance solvers are predictable at the cost that a user sometimes has to write an argument out. The primer states what AnTT lacks, at the top, in a list meant to stop someone coming from another assistant from searching for it: there is no \texttt{sorry}, no \texttt{postulate}, and no \texttt{by} or \texttt{with}. A hole is written with a question mark and is reported as a goal, and the finishing line is a check that exits zero only when no hole and no error is left \sref{AnTT, the AnTT skill}{AnTT skill}.
+
+\begin{principle}[Check, do not admire]\label{pr:02-check}
+The proof is whatever the checker accepted. A pretty term that the checker refuses is an error report; a short term that it accepts is a proof. The book teaches the reader to look for the verdict, not for elegance.
+\end{principle}
+
+\section{Why the checker is small}
+
+The checker earns its authority by being simple enough to inspect. AnTT is a dependent type theory with a small kernel, and a proof is a term that the kernel rechecks. Tactics do not add confidence; they are ordinary terms that construct proofs, and the kernel does not know a tactic from a hand-written derivation. The repository's \texttt{antt} folder describes AnTT as a proof checker with a kernel that rechecks each term its elaborator produced. The elaborator, the tactics and the prover can be large, agile and written by a model; the kernel is the part whose mistakes would matter.
+
+This design is also why the capsule in the preface is true: a proof cannot contain holes or add its own axioms. The threat model states that designs Rattle so a program can be trusted without reading its proofs, "even if their author is careless or looking for a shortcut". It is worth saying what that means. A model that has written a proof has written a term; if the term does not check, the build fails. A model that has written a weak contract has written a contract, and the build will succeed; the threat model's advice is to review the contracts and specifications. The user of this book will do both: read the specifications, and let the checker read the proofs.
+
+\section{The shape of the book's claim}
+
+The book's claim, in one sentence, is this. Rattle offers a way to make a sentence about a program exact, and a way for a machine to check that the code keeps it; the work that remains for a person is to decide what the sentence should say, and to build the sentence out of definitions that mean what they seem to mean. The first half of the book teaches the language and the machinery. The second half teaches the judgement.
+
+The rest of the book is written for a reader who may never build the compiler, because the object on the table can be read without running anything. A chapter names a file; the file is in the snapshot; the listing is printed where the argument needs it. A reader who does have a machine that can bootstrap it, on x86-64 Linux with the resources the repository names, can follow the build instructions and see the verdict for themselves. A reader who does not can still learn to read the promise, and that is the skill that survives.
+
+\begin{withai}
+Give the model the contract of \texttt{max} and ask it, without giving it the proof file, what obligation the contract generates and what a proof of that obligation would have to show. If it answers with the body of the function or with a test, it has not understood the difference. Ask, next, what the contract does not say, and check the answer against Chapter~\ref{ch:04}.
+\end{withai}
+
+\begin{alonebox}
+Write the contract of \texttt{max} in one English sentence. Then write the two obligations a proof would need, branch by branch. Compare your sentences with the listing of the tactic. The proof in the repository is one line because the two branches are easy; the reading is the exercise.
+\end{alonebox}
+
+\begin{takeaway}
+A proof is a term whose type is the record of obligations a contract generates. It is checked by a small kernel, about every allowed input, and it says nothing about time, output, the machine, or whether the contract is the one you meant.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:02.1} State in your own words the obligation that the \texttt{ensures} clause of \texttt{max} generates. Do not use the word "obligation" in your answer.
+\item \label{ex:02.2} The proof of \texttt{max} is a record with one field. What is the field called, and why is there only one?
+\item \label{ex:02.3} Name three things a proof of \texttt{max} does not tell you. For each, say which document of the repository states the limit.
+\item \label{ex:02.4} A model writes the line \texttt{max = record \{ returns = λ known. grind\_qf \}} and the checker accepts it. Has the model proved that \texttt{max} returns the larger number? Justify the answer with the definition of what the checker checks.
+\item \label{ex:02.5} Explain why a wrong contract can survive a successful proof. Give an example of a contract for \texttt{max} that would be true and too weak.
+\end{exercises}

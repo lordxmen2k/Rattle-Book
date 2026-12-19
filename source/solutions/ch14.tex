@@ -1,0 +1,19 @@
+\begin{solution}{ex:14.1}
+\texttt{NAME-given} is what the author states: the loop invariants and measures, and the clauses of a statement proved by hand. \texttt{NAME-needs} is what the author proves: a record with one field per goal, each field answered by a term.
+\end{solution}
+
+\begin{solution}{ex:14.2}
+\texttt{max} has one \texttt{ensures} clause, no precondition and no operation that creates another goal, so the record has the single field \texttt{returns}. Its type is the goal that the returned value is \texttt{larger x y}, under a record of facts that includes the branch of the if.
+\end{solution}
+
+\begin{solution}{ex:14.3}
+\texttt{known} is a record with one entry for each named step on the way to the goal: preconditions, call postconditions, loop invariants, field facts and the branch or match that the goal sits in. The names are printed in the open goal's output, and the skill's rule is to copy them rather than guess them.
+\end{solution}
+
+\begin{solution}{ex:14.4}
+Any three of: an unsigned division by a nonzero literal; a shift by a literal less than the width; a literal index below an array's literal length; a slice pattern; a clause that is \texttt{⊤} or the unit type; anything after a clause that is \texttt{⊥}; a call's precondition that asks only for unconditional closures; a checked operator in the dialect; a method's postcondition whose every member has the default.
+\end{solution}
+
+\begin{solution}{ex:14.5}
+The proof is not missing. The modules \texttt{needs}, \texttt{given}, \texttt{goals}, \texttt{contracts} and \texttt{types} are generated during the build and have no text in any file. Their shape is described in the documentation (the proof-term and derivation documents), and their names appear in imports, errors and proof files.
+\end{solution}

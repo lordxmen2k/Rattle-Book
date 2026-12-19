@@ -1,0 +1,114 @@
+\chapter{A Proof Is a Record}
+\label{ch:14}
+\chapterlead{A proof in Rattle is a value of a record type with one field per goal. This chapter shows where the record comes from, what each field answers, and why a beginner should think of proving a function as filling in a struct.}
+
+\section{From derivation to goals}
+
+The repository describes the road from code to proof in two documents. The first is the derivation document: a derivation lists the typing rules that prove a typed body, the compiler chooses one from the borrow checker's answer, and the proof-term crate turns it into goals and a proof \sref{Derivations}{Rattle, derivation README}. Neither of the first two is trusted, because the function's theorem mentions neither of them. The derivation is a suggestion about the shape of the argument; the proof is a term; the checker reads the term.
+
+\rattlelisting{derivation-goals}
+
+The listing shows a small function that finds the last byte in a linked list and returns a mutable reference to it. The comments name all of its goals. The loop contributes an initial goal, a preservation goal and a smaller goal; each return contributes the goals named after the clauses it returns. A reader who reads the comments rather than the code has already met the shape of the record that the function's proof must fill.
+
+The second document is the proof-term document \sref{Proof terms}{Rattle, proof-terms README}. It says what the record's fields are called, which of them the author states and which the author proves. The table is worth memorising in outline.
+
+\begin{snapshotbox}
+The proof-term document's own table of what the compiler writes for a function is the vocabulary of every proof in the book.
+\rattlelisting{proofterms-writes}
+\end{snapshotbox}
+
+The rows are the vocabulary of every proof in the book. \texttt{NAME-given} is what the author states: the loop invariants and measures. \texttt{NAME-needs} is what the author proves, a record with one field per goal. \texttt{NAME-LABEL-given} and \texttt{NAME-LABEL-goal} are the statements proved by hand for a labelled block. \texttt{NAME-lemma} is the function's theorem, built from the answers. And the module names \texttt{needs}, \texttt{given}, \texttt{goals}, \texttt{contracts} and \texttt{types} are generated, with no text in any file, so a reader should search the documentation for their names rather than the repository.
+
+\begin{definition}[Record of obligations]\label{def:14-record}
+A \textbf{record of obligations}\idx{record of obligations} is the record type that the compiler generates for a function, whose fields are the goals the function's proof must answer. In the generated vocabulary it is called \texttt{NAME-needs}; a proof of the function is a term of that type, so a proof is written as a record with one field filled per goal.
+\end{definition}
+
+\section{The record in the running example}
+
+The running example of the book is the best place to see the record. The function \texttt{max} has one \texttt{ensures} clause and no precondition, so its record has one field. The proof is a record with one field filled.
+
+\rattlelisting{max-proof-head}
+
+The first two lines of the file name the target and open the module of proofs. The import after them brings the obligation record into scope under the name \texttt{needs}. The theorem line says \texttt{pub max} has the type \texttt{needs.max-needs}, and the term after the colon is the record.
+
+\rattlelisting{max-proof}
+
+The field is called \texttt{returns}, after the \emph{goal}'s\idx{goal} name. Its value is a function of \texttt{known}, the record of the facts available at that goal. The body of the function is a case split on the branch of the \texttt{if}: \texttt{elim known.if-x-y.branch} takes the branch fact and gives two arms, one for each way the test could go, and each arm closes with a search tactic. A reader who has met Chapter~\ref{ch:02}'s summary of this proof can now see that the summary was complete: three files, one record, one field.
+
+\begin{example}[The empty record]\label{exm:14-empty}
+A function with no contract and no operator that requires proof has an empty record, and its proof is an empty record. The repository's proofs of such functions are often records of several fields with tactics in each, because the borrow checker leaves obligations about ownership and about the facts that each value carries. A function that only returns its argument, whose clause is refld by the compiler, can be answered by a record whose field is \texttt{refl}. The layout of the proof is the layout of the obligations, whatever that layout is.
+\end{example}
+
+\section{What each goal knows}
+
+A field's value is a function from \texttt{known} to whatever the goal requires. What is in \texttt{known}? The proof-term document explains the idea: a goal's record has one entry for each named step on the way to it, and a temporary has none. The steps are the places where the program did something that the logic gave a name: a pattern match, a call, a loop's entry, a branch, a value that a clause named. The skill's chapter on answering goals gives the practical form: facts are written \texttt{known.STEP.FIELD}, as printed, such as \texttt{known.requires}, \texttt{known.loop-i.invariant}, \texttt{known.push.ensures.value} or the clause's name, \texttt{known.element-xs.is}, \texttt{known.i.is}.
+
+A reader of an open goal should treat the listing carefully. The output names the goal, prints the facts that the goal may use, and prints the text to paste. The skill's instructions to a model are also good advice to a person: never guess a name, copy it. If a field name is wrong, the error lists the fields of the record, so the printed record is the dictionary and the error is its index. The proof-term document adds that a goal may use the facts printed above it and no others; a fact that was not printed is not in \texttt{known}.
+
+\section{The derivation behind the goals}
+
+The derivation document \sref{Derivations}{Rattle, derivation README} explains what the goals are made of, and its three big ideas are worth stating in the book's own words. The first is that the rules handle ownership and the author handles values: a derivation never mentions a value or a clause, and it leaves named goals, which need separation logic only for a starred clause. The second is that a context is the borrow checker's state, saying which places may be lent or moved, so branches join by a union and lifetimes end in any order. The third is that a lent place's value is whatever its reference ends with, so a returned \texttt{\&mut} needs only a plain postcondition.
+
+The rest of the document is a list of the goals a program generates. An integer operator or a cast has a goal named after the variable that gets its value, such as \texttt{overflow\_add-sum}, \texttt{nonzero\_div-q} or \texttt{cast-small}. A checked operator, as in the dialect, has no such goal. An unsigned division by a nonzero literal has no goal, nor has a literal shift or a literal index below an array's literal length, and a slice's pattern has none either. A call's \texttt{requires} is a goal, unless it asks only for the preconditions of closures that have none. A clause that is \texttt{⊤} or the unit type leaves no goal, nor does anything after a clause that is \texttt{⊥}. A type's invariant is asked for as late as possible. And a \texttt{for} loop that is given no measure ends by how many items it has left, with a goal that the default tactic answers.
+
+\begin{definition}[Goal and answer]\label{def:14-goal}
+A \textbf{goal}\idx{goal} is one field of the record of obligations, stated as a type that a term must inhabit. An \textbf{answer} is the term the author supplies for that field, a function of the record of facts, and a proof of the function is the record whose fields are the answers.
+\end{definition}
+
+\section{Where the answers are written}
+
+The repository fixes where each kind of answer lives \sref{Rattle reference}{Rattle, reference}. The facts that a goal is stated with, such as a loop's invariant and its measure, go in \texttt{proofs/Invariants.antt}. The answers go in \texttt{proofs/Lib.antt} or in a file that \texttt{Lib.antt} names with a \texttt{pub mod} line; longer lemmas go in \texttt{proofs/NAME.antt}. A lemma that several functions use is marked \texttt{pub} and put above the default tactic's line, because the tactic tries it as a rule. The skill's instructions for a model say this directly: answer only what the tactic leaves, one \texttt{f-GOAL} at a time, and a record for \texttt{f-needs} has to fill every field.
+
+A beginner should notice two conventions that avoid hours of confusion. A \texttt{pub} lemma with a function's name counts as the function's answer, so a lemma should be named apart from the function it helps. And a file that \texttt{proofs/Lib.antt} names with \texttt{pub mod NAME} needs the two header lines only if it cites a goal; a plain lemma file can be written without them. The repository's proofs follow both conventions, and a search of the test programs finds an example of each.
+
+\section{Reading an open goal}
+
+The printed output of a goal has a fixed shape, and a beginner should learn to read it in three passes. The first pass finds the name. The name is the field that the record is waiting for, such as \texttt{returns} or \texttt{loop-index-preserved}, and it says which obligation of the function this is. The second pass reads the facts. Each fact is printed with the path at which it can be named, such as \texttt{known.loop-i.invariant} or \texttt{known.push.ensures.value}; a fact is much shorter to read than to reconstruct, and the printed facts are exactly what the goal may use. The third pass reads the goal itself, after the turnstile, and asks whether it follows.
+
+The skill's advice for long output is a useful habit even for a person: filter the output first with a pattern for the lines that begin with the error marker and the lines that state a goal. A controller that wants a summary can ask for the goal names and the count of facts, and read the goals one at a time. The output also offers declarations to paste for the invariants and the first answer, and the repository's proof files were built by taking that offer and editing it. A beginner should accept the paste and then change one thing at a time.
+
+\begin{example}[A goal about a loop]\label{exm:14-loop}
+The loop of the vector's application has an invariant named \texttt{loop-index} and a measure named \texttt{loop-index-measure}. Its goals are the loop's initial state, its preservation, its ending state and its smaller step. The initial goal is answered by unfolding the invariant at the start of the loop; the preservation goal assumes the invariant and the loop condition and proves the invariant again for the next turn; the ending goal assumes the invariant and the negated condition; and the smaller goal proves that the measure decreases. Four fields, four answers, one record.
+\end{example}
+
+\section{The folders of a proofs directory}
+
+A crate's proofs folder has a shape that the reference describes and that a beginner should copy. \texttt{proofs/Lib.antt} is the module that names the others with \texttt{pub mod} lines and usually carries the default tactic's line. \texttt{proofs/Invariants.antt} holds the invariants and measures, and it is the one file that takes no \texttt{pub mod} line for itself. Longer lemmas go in \texttt{proofs/NAME.antt}, named from \texttt{Lib.antt}, and the import of a longer lemma is \texttt{from Rattle.CRATE.crate.proofs.NAME}. A file of lemmas needs the two header lines only if it cites a goal; a file of plain lemmas can be written without them.
+
+The default tactic is set by one line in \texttt{proofs/Lib.antt}. The guide's line is \texttt{pub from Rattle.core.specs.Lemmas.Auto use auto as default\_tactic}, and the skill says that this is the same as a rule set of just \texttt{auto}; a crate that needs more writes \texttt{pub ruleset default\_tactic = (auto, append-nil, append\_assoc)} with the extra lemmas named. The skill adds two rules about the rule set: the lemmas have to be \texttt{pub}, and they have to stand above the line. A lemma placed below the line exists in the file and does not count for the tactic, which is the sort of mistake a reader finds by looking at the order of the file rather than at the lemma.
+
+\section{AnTT's part of the record}
+
+The record's type is an AnTT type, and the proof is an AnTT term, which is why the chapter has to mention what a proof looks like on the other side of the boundary. AnTT is a dependent type theory whose proofs are terms; there are no tactic scripts, and the tactics the book names are terms that stand where a proof is expected \sref{AnTT: the proof assistant}{AnTT, README}. A \emph{hole}\idx{hole} is written with a question mark, a probe with a pair of braces around a term, and the commands of the checker are few.
+
+\rattlelisting{primer-five}
+
+The commands are the working loop of Part IV in miniature. \texttt{antt check --allow-holes FILE} is the working command: it reports the goals and errors of one file. \texttt{antt check src} is the finishing line, exiting zero only when no hole and no error is left. \texttt{antt info} says what stands at a position: a hole's goal, a name's type, where it is defined. \texttt{antt type} gives the type of a definition, \texttt{antt nf} its normal form, and \texttt{antt report} the check as data. A reader working inside a Rattle crate does not call those commands directly; the crate's dev build stands in for the first of them, and the step limit cannot be raised inside a crate. The book names them because a reader who opens a proof file in a standalone AnTT project will need them.
+
+\begin{example}[A record with a guessed field]\label{exm:14-guess}
+A beginner writes \texttt{max = record \{ return = λ known. grind\_qf \}} and is told that the record has no field \texttt{return}. The error lists the record's fields, and the field is \texttt{returns}. The lesson is the skill's rule: never guess a name, copy it. The compiler's error messages about records are designed to make the copy easy, and a reader should treat them as the index of the record's fields rather than as a failure.
+\end{example}
+
+\begin{warning}
+The generated modules \texttt{needs}, \texttt{given}, \texttt{goals}, \texttt{contracts} and \texttt{types} have no text in any file. A reader who searches the repository for their definitions will not find them, because the compiler writes them during the build. Their names appear in imports, in errors and in proof files; the place to read about their shapes is the documentation, not the source tree.
+\end{warning}
+
+\begin{withai}
+Ask the model to list the fields a given function's record would have, by reading the function's contract and body, and to name the goal each field answers. Then ask it which fields are stated in \texttt{Invariants.antt} and which are answered in the proof file. A model that returns one record of everything has not read the proof-term document; a model that separates the two has.
+\end{withai}
+
+\begin{alonebox}
+Take the running example's proof apart. Write the record as a table with one row: the field, the type of the goal, and the fact from \texttt{known} that the tactic used. Then do the same for a function of your own with two obligations. The table is the proof, in the only form a person needs at a desk.
+\end{alonebox}
+
+\begin{takeaway}
+A proof in Rattle is a value of a record type whose fields are the goals the compiler generated from a function's contract and body. The facts each goal may use come in a record called \texttt{known}, the invariants and measures are stated in \texttt{Invariants.antt}, the answers are terms in a proof file, and the checker is what turns the record into a theorem.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:14.1} What is the difference between \texttt{NAME-given} and \texttt{NAME-needs}?
+\item \label{ex:14.2} Why does \texttt{max}'s record have one field, and what is the field's type?
+\item \label{ex:14.3} A goal's answer is a function of \texttt{known}. What is in \texttt{known}, and where does a beginner find the names?
+\item \label{ex:14.4} Name three kinds of goal that the derivation notes say leave no goal at all.
+\item \label{ex:14.5} A reader searches the repository for the definition of \texttt{needs.max-needs} and finds nothing. Is the proof missing? Explain.
+\end{exercises}

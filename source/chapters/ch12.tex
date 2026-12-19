@@ -1,0 +1,108 @@
+\chapter{Clauses, Sugar, and the One Spec Beneath}
+\label{ch:12}
+\chapterlead{The clause language is larger than a beginner needs and smaller than it looks. This chapter reads the clauses that carry names, ghost parameters and allowances, shows how they all reduce to one specification, and states the rules a reader will meet again in traits and macros.}
+
+\section{A clause can carry a name}
+
+A contract with one \texttt{ensures} clause gives its goal the name \texttt{returns}. A contract with several clauses needs names so that a proof can say which one it is answering. The reference gives the syntax \sref{Rattle reference}{Rattle, reference}: \texttt{ensures sum \{ result.0 + result.1 $\equiv$ n \}} names the clause \texttt{sum}, its goal is called \texttt{returns-clause-sum}, and a caller has it among the call's facts under the name \texttt{.ensures.sum}. A \texttt{requires} clause can be named in the same way.
+
+The naming rule is more useful than it looks. A function with two postconditions, one about the entries and one about the order, gives each a name, and a proof of a loop can cite the one it needs. The repository's vector code does exactly this in its mutable accessor: one clause is named \texttt{is\_element} and another \texttt{writes\_back}, and the listing in Chapter~\ref{ch:13} shows both.
+
+\section{Ghost parameters}
+
+A ghost parameter is a value that only clauses see. The reference writes it as \texttt{ghost limit: \{ ℕ \}}, and says that the caller's invariants file gives it, as in \texttt{below-ghosts = record \{ limit = 5 \}}. The syntax is small and the idea is large: a contract can be written for a family of functions that differ in a number the caller chooses, and the caller's proof supplies the number.
+
+The repository's skill gives an example where the parameter is the function's own choice of limit: a function that selects the items of a list below a limit has a specification named \texttt{below} that recurs on the list, and the invariants file supplies the limit when the function's loop is verified. A reader who sees a name like \texttt{below-ghosts} in a proof file is looking at the record that answers such a parameter; the skill's own listing shows it as a record with a field \texttt{limit}. The concept is the same as a ghost field in a type, one level up: a value that exists for the proof and not for the run.
+
+\begin{definition}[Ghost parameter]\label{def:12-ghost}
+A \textbf{ghost parameter}\idx{ghost parameter} is a parameter of a function that only clauses see, supplied by the caller's invariants file. It lets one contract describe a family of functions whose behaviour depends on a number that the caller's proof chooses.
+\end{definition}
+
+\section{The clauses that talk about ending and panicking}
+
+The marks of Chapter~\ref{ch:10} have conditional cousins. \texttt{total\_if \{ P \}} says the function ends if \texttt{P} holds, and a total caller then has a goal for \texttt{P}; the guide's counter program uses a condition about lock levels. \texttt{panics\_only\_if \{ P \}} says that if the function panics, \texttt{P} holds; the value \texttt{⊥} means it never panics. Neither clause changes what the function returns; they say when it is allowed to stop.
+
+A reader should know how these cousins differ from a mark. A mark is a statement about every call of the function; a conditional clause is a statement about a call whose caller has proved the condition. The reference's table lists both, and the statement language explains that under a crate mark a function's own \texttt{total\_if} or \texttt{panics\_only\_if} replaces the default, while \texttt{\#[partial]} cancels a total crate mark even on \texttt{main}. A beginner writing a first contract for a function that takes an optional value will use \texttt{panics\_only\_if} more often than a mark, because the function's panic depends on the argument.
+
+\section{The allowance, and what a call may do}
+
+The statement document gives the allowance a central place \sref{Contracts: the statement language}{Rattle, statements README}: a specification is a predicate on a run, and the first argument of its triple says, of the function's arguments, when the call may do each operation. That covers the call's callees and the threads it starts, whatever a static or a callback holds. The document's example is a parser whose specification allows everything except system calls, written \texttt{all\_but system\_calls}.
+
+\rattlelisting{statements-limit}
+
+The list of allowed words is in the generated prelude, and a reader who wants the full list can read it there. The document's limits on the limit are worth knowing. A limit only adds to the other clauses; in a crate that never panics, an allowance of \texttt{all\_but system\_calls} permits no panic. A limit can stand beside ghost parameters and starred clauses, and on an implementation's method whose trait has them. It cannot stand on a trait's method, on an implementation of a generic one, on an \texttt{async fn} or on a closure. And the form is provisional: the document says so, and a reader should expect it to change.
+
+\begin{definition}[Allowance]\label{def:12-allowance}
+An \textbf{allowance}\idx{allowance} is the first argument of a specification's triple, saying what a call and everything it reaches may do: panic, make a system call, start a thread, map memory, or abort for the heap. The words are combined by the prelude's forms, such as \texttt{no\_effects}, \texttt{any\_effects} and \texttt{all\_but system\_calls}.
+\end{definition}
+
+\section{A trait's clauses live on the trait}
+
+A rule that costs a beginner an attempt is stated in the skill's list of habits that fail \sref{Writing and proving Rattle}{Rattle, skill}: an implementation cannot add clauses to a method. The clauses go on the trait, over a ghost member, and each implementation defines the member. The score trait of Chapter~\ref{ch:08} is the example: the trait declares a ghost \texttt{value} of type \texttt{Self} to \texttt{ℕ}, and the method \texttt{score} has an \texttt{ensures} clause written in terms of that abstract member. An implementation supplies the member, as a card supplies its rank, and cannot add a second clause of its own.
+
+The rule makes a generic function's contract possible. A caller of \texttt{best} knows only that its type parameter implements the score trait, and the trait's clauses are what it may assume. The reference's section on a trait's methods states the general form, and the skill names the test program \texttt{impl\_trait} as the place to see a caller's proof survive a change of the type behind the trait.
+
+\section{Contracts written by macros}
+
+Rattle has macros, and a macro's rules may write clauses, ghost members, ghost fields and marks. The document is marked provisional at the top \sref{Contracts in macros}{Rattle, MACROS.md}, and the book quotes its opening example so a reader knows what one looks like.
+
+\rattlelisting{macros-contract}
+
+The example defines a macro \texttt{counters!} that, for a list of names, integer types and limits, writes a function per entry whose \texttt{requires} says the argument is below the limit and whose \texttt{ensures} says the result is the argument plus one. Its call then writes two such functions at once, one for a byte with limit 255 and one for a sixteen-bit integer with limit 65535. The ghost of a repetition sits in the type arguments, and the document's table says how a \texttt{\$name} is interpreted: a numeral is that natural number, a boolean is that boolean, and a path into the crate's specifications is that public item.
+
+The document's list of what a macro cannot do is the useful part for a reader who is reviewing a build. A macro cannot write a contract in another crate, or into a \texttt{.rs} file, or write one when it is passed an item such as a function or an implementation. It cannot take a contract from its caller, or let its caller pick a clause's kind. It cannot write a clause in a body, as on a closure or in a \texttt{prove!}. A reader who wants to know where a contract came from can use \texttt{rattle expand}, which writes each expansion with the value of each name after the text that used it. That is the tool the document names, and it is the answer to the question "did a macro write this clause".
+
+\begin{example}[A clause read from a macro]\label{exm:12-macro}
+The \texttt{counters!} example writes, for the entry \texttt{next\_small: u8, 255}, a function \texttt{next\_small} that takes a byte \texttt{count}, requires \texttt{count < 255}, and ensures its result equals \texttt{count + 1}. The number 255 is not a variable in the clause; the macro's rules put the numeral there. A reader who reviews such a function reads the expansion, not the macro body, and the expansion is what \texttt{rattle expand} writes.
+\end{example}
+
+\section{The clauses about cancellation and raw memory}
+
+Two families of clauses belong to programs that go beyond a first crate, and a reader should recognise them by name even before meeting a program that uses them. The first is cancellation. An \texttt{async fn} may be dropped before its future is ready, and the clause \texttt{canceled} says what must hold if that happens, as in \texttt{canceled \{ n.new $\equiv$ n.old \}}: the value is unchanged if the future is dropped. The reference adds that a \texttt{canceled} clause is a goal at the start of the function and at each \texttt{await}, which is why a proof of a cancellable function has more obligations than a proof of an ordinary one.
+
+The second family is the starred clauses. \texttt{requires*} and \texttt{ensures*} describe raw memory that a function takes or gives back, as in \texttt{requires* \{ specs.bytes\_at target (specs.size\_of T-name) \}}. These clauses need a proof by hand in separation logic, and the by-hand guide is their home. A reader who sees a starred clause in a signature should know that the function is not proved by the compiler's generous machinery; it is proved by a script that steps through the MIR, and the phrase "by hand" in this book always names that arrangement.
+
+A third clause of the same family is the manual rows of a specification. A \texttt{spec rows} clause holds triples written by hand, where the signature's types do not say what is owned; one that waits or allocates asks for a condition such as \texttt{MayAllocate} or \texttt{IsUnlimited}. The \texttt{core} README's table lists these, and the guide's chapter on proofs by hand explains the date of the arrangement: for this snapshot, some safe code still needs a proof by hand, and the reference lists when.
+
+\section{What the reference adds on limits}
+
+The statement document says the form of a limit is provisional, and a reader who is building a project should read the current reference rather than a remembered example. The reference adds three facts about limits that the chapter's earlier sections left out. The first is that the list of what a limit may ban includes panics, system calls, starting threads, waiting and waking, mapping and unmapping pages, and the heap's abort, and the prelude has the words. The second is that a panicking operation is allowed to do anything else, which is why \texttt{panics\_only\_if K} is a different and more useful shape for a function that may panic. The third is that a function which limits its effects cannot call those that the crate's allows file lists as unrestricted, and the \texttt{core} README names them: they include a downcast, a waker's methods, partition and unzip. A closure is not limited by the function that it is in, but by its own crate's allows file.
+
+The repository's test program \texttt{allowing} is where the mechanisms are exercised, and the guide's list of what the repository contains names it among the small extra programs. A beginner who wants a first look at a limit should read the test program's simplest case: a function whose specification says it may do nothing, called from a function whose specification says it may do all the ordinary things but not make a system call.
+
+\begin{snapshotbox}
+The statement document's section on what a call may do is the source for the allowance. It is printed here as the repository wrote it, with the provisional form that this snapshot uses.
+\rattlelisting{statements-limit}
+\end{snapshotbox}
+
+\section{How a clause sees a value}
+
+The skill's table of how clauses see values is the dictionary a reader needs when a clause mentions a type that is not a natural number. A \texttt{u8} up to \texttt{u64} and a \texttt{usize} are natural numbers, with subtraction stopping at zero. A signed integer is a \texttt{ℤ} with its own operators, as in \texttt{x <ℤ pos 100} and \texttt{x +ℤ pos 1}. A boolean is not a proposition, so a clause writes \texttt{b $\equiv$ true} or \texttt{result $\equiv$ ltb a 3}. A \texttt{Vec<T>} or an array is a list, and indexing it gives \texttt{get\_elem? xs i $\equiv$ Some v}. A float is a \texttt{Float}, which the default tactic does not know. A string is the list of its bytes. A reference writes \texttt{x.now}; a mutable reference writes \texttt{x.old} and \texttt{x.new}. A tuple is flat. A box is just its contents. An enum or a constant is a name from \texttt{types}. Bitwise operations are their named functions, and a call or a method call puts spaces around its operators.
+
+\begin{definition}[Named clause]\label{def:12-named}
+A \textbf{named clause}\idx{named clause} is a clause with a name, written between its keyword and its block, such as \texttt{ensures sum \{ .. \}}. Its goal is named after the clause, and a caller receives it as a fact under the clause's name.
+\end{definition}
+
+\begin{warning}
+An implementation cannot strengthen a trait's contract by adding clauses. The clauses belong to the trait, and the implementation's only contribution is the ghost member they name. A reader who sees an implementation without clauses has not seen a missing promise; the promise is on the trait, one file away.
+\end{warning}
+
+\begin{withai}
+Give the model a contract with two clauses and ask it to name both, say what goal each name produces, and rewrite the pair as a single \texttt{spec}. Then ask which of the two clauses a caller can assume and which a callee must prove. A model that confuses the direction will produce a proof that checks the wrong thing.
+\end{withai}
+
+\begin{alonebox}
+Take a function that has two promises, one about a result and one about a change to an argument. Write the clauses with names of your own, and the ghost parameters the clauses would need if the limits were the caller's choice. This is the shape of every cursor or buffer contract in the repository.
+\end{alonebox}
+
+\begin{takeaway}
+Clauses can be named, can take ghost parameters, can condition an ending or a panic, and can limit a call's effects. They reduce to one predicate on a run. Traits carry their clauses over ghost members, macros can write clauses in the crate that calls them, and a clause sees a value through the table of models rather than its machine representation.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:12.1} What is the name of the goal for \texttt{ensures sum \{ .. \}}, and what does a caller call the fact?
+\item \label{ex:12.2} What does a ghost parameter do, and who supplies its value?
+\item \label{ex:12.3} Explain the difference between \texttt{total\_if \{ P \}} and a \texttt{\#[total]} mark.
+\item \label{ex:12.4} Why can an implementation not add a clause, and where does the clause live instead?
+\item \label{ex:12.5} In the counters macro, what does the clause \texttt{requires \{ count < 255 \}} see as its numeral, and which command shows it?
+\end{exercises}

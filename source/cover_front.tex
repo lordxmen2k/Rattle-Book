@@ -1,0 +1,171 @@
+% =====================================================================
+%  Front cover — Rattle: A Beginner's Book of Proofs
+%  Style drawn for this title: ink and line art (research/cover_draw.json).
+%  The plate is drawn here in TikZ: a claim, a record with one field per
+%  goal, two goals closed and one still open. Nothing on the cover is a
+%  photograph, a 3D mock-up or a generated image.
+%  Vertical positions are measured in inches from the top of the page.
+% =====================================================================
+\documentclass{article}
+\usepackage[paperwidth=6in,paperheight=9in,margin=0pt]{geometry}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{microtype}
+\usetikzlibrary{calc,arrows.meta}
+
+\newfontfamily\displayfont{Libertinus Serif Display}[
+  Path=../fonts/, Extension=.otf, UprightFont=LibertinusSerifDisplay-Regular,
+  BoldFont=LibertinusSerif-Semibold]
+\setmainfont{Libertinus Serif}[Path=../fonts/, Extension=.otf,
+  UprightFont=LibertinusSerif-Regular, ItalicFont=LibertinusSerif-Italic,
+  BoldFont=LibertinusSerif-Bold]
+\setsansfont{Libertinus Sans}[Path=../fonts/, Extension=.otf,
+  UprightFont=LibertinusSans-Regular, ItalicFont=LibertinusSans-Italic,
+  BoldFont=LibertinusSans-Bold]
+
+\input{identity.tex}
+
+\definecolor{paper}{HTML}{F8F6F1}
+\definecolor{ink}{HTML}{1B1B1F}
+\definecolor{faint}{HTML}{5E5E68}
+\definecolor{rust}{HTML}{B0492A}
+\definecolor{indigo}{HTML}{2B3E6B}
+\definecolor{seal}{HTML}{3F6B5E}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+\begin{tikzpicture}[remember picture,overlay]
+
+  % ---- ground, full bleed ------------------------------------------------
+  \fill[paper] (current page.south west) rectangle (current page.north east);
+
+  % ---- rules at head and foot -------------------------------------------
+  \draw[ink, line width=1.1pt]
+    ($(current page.north west)+(0.42in,-0.30in)$) -- ($(current page.north east)+(-0.42in,-0.30in)$);
+  \draw[ink, line width=0.4pt]
+    ($(current page.north west)+(0.42in,-0.345in)$) -- ($(current page.north east)+(-0.42in,-0.345in)$);
+  \draw[ink, line width=0.9pt]
+    ($(current page.south west)+(0.42in,0.62in)$) -- ($(current page.south east)+(-0.42in,0.62in)$);
+
+  % ---- tagline -----------------------------------------------------------
+  \node[anchor=north west, inner sep=0pt]
+    at ($(current page.north west)+(0.44in,-0.52in)$)
+    {\sffamily\bfseries\fontsize{7.2}{9}\selectfont\addfontfeature{LetterSpace=13}%
+     \textcolor{rust}{SOFTWARE THAT PROVES IT DOES WHAT IT SAYS}};
+
+  % ---- the title ---------------------------------------------------------
+  \node[anchor=north west, inner sep=0pt, text=ink]
+    at ($(current page.north west)+(0.40in,-0.70in)$)
+    {\displayfont\fontsize{66}{66}\selectfont Rattle};
+
+  \node[anchor=north west, inner sep=0pt, text=ink]
+    at ($(current page.north west)+(0.44in,-1.58in)$)
+    {\displayfont\fontsize{21}{24}\selectfont A Beginner's Book of Proofs};
+
+  \draw[ink, line width=0.9pt]
+    ($(current page.north west)+(0.44in,-2.04in)$) -- ($(current page.north west)+(5.56in,-2.18in)$);
+
+  \node[anchor=north west, inner sep=0pt, align=left, text width=4.95in]
+    at ($(current page.north west)+(0.44in,-2.16in)$)
+    {\fontsize{10.6}{14}\selectfont\color{ink}%
+     How to write software that proves it does what it says,\\
+     alone or with an AI partner.};
+
+  % ---- the plate: a claim, its goals, a record ---------------------------
+  \begin{scope}[x=1in,y=1in,shift={($(current page.north west)+(0.44in,-3.98in)$)}]
+
+    % the claim: a small labelled box with code-like rules inside
+    \draw[ink, line width=1.0pt, rounded corners=2pt] (0,-0.34) rectangle (1.78,0.34);
+    \node[anchor=north west, inner sep=0pt] at (0.11,0.25)
+      {\ttfamily\fontsize{6.8}{8}\selectfont fn max};
+    \node[anchor=north west, inner sep=0pt] at (0.11,0.08)
+      {\ttfamily\fontsize{6.0}{7.2}\selectfont\color{faint}ensures result \(\equiv\) larger x y};
+    \node[anchor=north west, inner sep=0pt] at (0.11,-0.10)
+      {\ttfamily\fontsize{6.0}{7.2}\selectfont\color{faint}if x < y \{ y \} else \{ x \}};
+
+    \node[anchor=north west, inner sep=0pt]
+      at (0.02,-0.50)
+      {\sffamily\fontsize{5.8}{7}\selectfont\addfontfeature{LetterSpace=8}\textcolor{faint}{THE CLAIM}};
+
+    % the arrow from the claim to the record
+    \draw[ink, line width=0.9pt, -{Latex[length=5pt,width=4pt]}]
+      (1.86,0) -- (2.44,0);
+    \node[anchor=south, inner sep=0pt] at (2.15,0.08)
+      {\sffamily\fontsize{5.4}{6}\selectfont\color{faint}GOALS};
+
+    % the record: a tall rounded box with three goal fields
+    \draw[ink, line width=1.1pt, rounded corners=3pt] (2.54,-1.80) rectangle (5.12,1.30);
+    \node[anchor=north west, inner sep=0pt] at (2.70,1.16)
+      {\sffamily\bfseries\fontsize{6.4}{8}\selectfont\addfontfeature{LetterSpace=9}\textcolor{indigo}{RECORD OF OBLIGATIONS}};
+
+    % field 1: closed
+    \draw[ink, line width=0.8pt] (2.70,0.62) rectangle (4.96,1.00);
+    \node[anchor=west, inner sep=0pt] at (2.84,0.81)
+      {\ttfamily\fontsize{7.2}{8.5}\selectfont returns};
+    \draw[seal, line width=1.3pt] (4.50,0.81) -- (4.63,0.68) -- (4.84,0.94);
+
+    % field 2: closed
+    \draw[ink, line width=0.8pt] (2.70,0.06) rectangle (4.96,0.44);
+    \node[anchor=west, inner sep=0pt] at (2.84,0.25)
+      {\ttfamily\fontsize{7.2}{8.5}\selectfont loop-index-preserved};
+    \draw[seal, line width=1.3pt] (4.50,0.25) -- (4.63,0.12) -- (4.84,0.38);
+
+    % field 3: open, the question mark in rust
+    \draw[ink, line width=0.8pt, dashed] (2.70,-0.50) rectangle (4.96,-0.12);
+    \node[anchor=west, inner sep=0pt] at (2.84,-0.31)
+      {\ttfamily\fontsize{7.2}{8.5}\selectfont loop-index-measure};
+    \node[anchor=west, inner sep=0pt] at (4.66,-0.32)
+      {\displayfont\fontsize{15}{15}\selectfont\textcolor{rust}{?}};
+
+    % a note: the facts a goal may use
+    \node[anchor=north west, inner sep=0pt] at (2.70,-0.66)
+      {\ttfamily\fontsize{6.0}{7.2}\selectfont\color{faint}known.if-x-y.branch\quad known.requires};
+    \node[anchor=north west, inner sep=0pt] at (2.70,-0.84)
+      {\ttfamily\fontsize{6.0}{7.2}\selectfont\color{faint}known.loop-index.invariant};
+
+    % the kernel's stamp: two lines at the record's foot
+    \draw[ink, line width=0.6pt] (2.70,-1.32) -- (4.96,-1.32);
+    \node[anchor=north west, inner sep=0pt] at (2.70,-1.40)
+      {\sffamily\fontsize{5.8}{7}\selectfont\addfontfeature{LetterSpace=8}\textcolor{faint}{CHECKED BY THE KERNEL}};
+    \node[anchor=north west, inner sep=0pt] at (2.70,-1.58)
+      {\sffamily\fontsize{5.8}{7}\selectfont\addfontfeature{LetterSpace=8}\textcolor{faint}{THE FACTS ARE PRINTED, NOT GUESSED}};
+
+    % the lemma rail beneath: one fact shared with every later goal
+    \draw[ink, line width=0.7pt, rounded corners=2pt] (0,-2.34) rectangle (4.18,-1.96);
+    \node[anchor=west, inner sep=0pt] at (0.12,-2.15)
+      {\ttfamily\fontsize{6.4}{7.6}\selectfont\color{faint}pub lemma : a \(\equiv\) b};
+    \node[anchor=west, inner sep=0pt] at (2.60,-2.15)
+      {\sffamily\fontsize{5.6}{7}\selectfont\color{faint}a fact the default tactic may try};
+    \draw[ink, line width=0.7pt, -{Latex[length=4pt,width=3pt]}]
+      (4.24,-2.15) -- (5.02,-2.15);
+
+  \end{scope}
+
+  % ---- the credits -------------------------------------------------------
+  \node[anchor=north west, inner sep=0pt]
+    at ($(current page.north west)+(0.44in,-6.46in)$)
+    {\sffamily\bfseries\fontsize{11}{13}\selectfont\addfontfeature{LetterSpace=5}%
+     \textcolor{ink}{GERALD ENRIQUE NELSON MC KENZIE}};
+
+  \node[anchor=north west, inner sep=0pt]
+    at ($(current page.north west)+(0.44in,-6.78in)$)
+    {\sffamily\fontsize{8.4}{10.5}\selectfont\textcolor{faint}{Tico Internet LLC \quad\textperiodcentered\quad \bookEdition}};
+
+  \node[anchor=north west, inner sep=0pt]
+    at ($(current page.north west)+(0.44in,-7.00in)$)
+    {\ttfamily\fontsize{7.6}{9.5}\selectfont\textcolor{faint}{DOI \bookDOI}};
+
+  \node[anchor=north west, inner sep=0pt]
+    at ($(current page.north west)+(0.44in,-7.22in)$)
+    {\ttfamily\fontsize{7.6}{9.5}\selectfont\textcolor{faint}{\bookRepo}};
+
+  \node[anchor=north west, inner sep=0pt]
+    at ($(current page.north west)+(0.44in,-7.54in)$)
+    {\sffamily\bfseries\fontsize{6.4}{8}\selectfont\addfontfeature{LetterSpace=9}%
+     \textcolor{indigo}{30 CHAPTERS \quad\textperiodcentered\quad 51 SOURCES \quad\textperiodcentered\quad 72 LISTINGS}};
+
+\end{tikzpicture}
+\end{document}

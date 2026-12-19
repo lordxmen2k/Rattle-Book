@@ -1,0 +1,170 @@
+\chapter{Glossary}
+\label{app:glossary}
+
+A term is defined where it is first used; this list is for finding the place
+again. The numbers are the chapters.
+
+\begin{description}[leftmargin=1.1em,itemsep=3pt,style=nextline]
+
+\item[AnTT] The dependent type theory and proof assistant in which contracts
+and proofs are written. It is a Cartesian cubical type theory with Agda-like
+syntax; its checker is an executable in the repository. See
+Chapter~\ref{ch:11}.
+\idx{AnTT}
+
+\item[Axiom] A fact assumed without proof. Proofs use none by default; a crate
+may allow named axioms of an AnTT library, and every crate that depends on it
+must list the same axioms. See Chapter~\ref{ch:17}.
+\idx{axiom}
+
+\item[Backend] The part of the compiler that takes the intermediate
+representation to an executable. Each backend proves that it preserves the
+program's semantics; the theorem is proved over a formal model of the processor
+and the operating system. See Chapter~\ref{ch:29}.
+\idx{backend}
+
+\item[Bazel] The build system the repository uses. A crate is named by a
+\texttt{rattle\_library} or \texttt{rattle\_binary} rule in a
+\texttt{BUILD.bazel} file, and building a crate also verifies it. See
+Chapter~\ref{ch:09}.
+\idx{Bazel}
+
+\item[Borrow] A temporary loan of a value, shared (\texttt{\&}) or mutable
+(\texttt{\&mut}). The borrow checker decides whether a borrow is safe; where it
+cannot, it leaves a proof obligation. See Chapter~\ref{ch:07}.
+\idx{borrow}
+
+\item[Contract] What a function promises and what it demands: \texttt{requires}
+for the caller, \texttt{ensures} for the callee. Written in AnTT, never run.
+See Chapter~\ref{ch:10}.
+\idx{contract}
+
+\item[Copy] A type that may be duplicated freely and dropped without a
+destructor. See Chapter~\ref{ch:07}.
+\idx{Copy type}
+
+\item[Crate] A unit of code with a \texttt{BUILD.bazel} rule and, usually, the
+folders \texttt{src/}, \texttt{specs/} and \texttt{proofs/}. See
+Chapter~\ref{ch:09}.
+\idx{crate}
+
+\item[Dependent type theory] A type theory in which a type may mention a value.
+It is what lets a proof state things about particular numbers and lists, and it
+is the language of AnTT. See Chapter~\ref{ch:11}.
+\idx{dependent type theory}
+
+\item[Derivation] The list of typing rules that proves one typed body. The
+compiler chooses one from the borrow checker's answer and turns it into goals
+and a proof; it is not trusted. See Chapter~\ref{ch:14}.
+\idx{derivation}
+
+\item[Drop] A type whose values the compiler drops when they go out of scope,
+optionally running a destructor. Types are linear unless they implement Drop.
+See Chapter~\ref{ch:07}.
+\idx{Drop}
+
+\item[Ghost] A member or field that exists only in proofs and contracts, never
+in the running code. See Chapter~\ref{ch:13}.
+\idx{ghost}
+
+\item[Goal] One thing a proof must prove, printed by the build with the facts
+available at that point. A proof is a record with one field per goal. See
+Chapter~\ref{ch:14}.
+\idx{goal}
+
+\item[Invariant] A fact that holds on every iteration of a loop, and the first
+thing to give a loop. See Chapter~\ref{ch:13}.
+\idx{invariant}
+
+\item[Lemma] A small proved fact, usually about one case, that goals may use.
+A missing library lemma is not a dead end: state it and prove it. See
+Chapter~\ref{ch:16}.
+\idx{lemma}
+
+\item[Linear type] A type whose values must be consumed exactly once. Every
+type is linear unless it implements \texttt{Drop}; type parameters are linear
+by default. See Chapter~\ref{ch:07}.
+\idx{linear type}
+
+\item[Measure] A number that always decreases, given to a loop or a recursive
+function to prove that it ends. See Chapter~\ref{ch:13}.
+\idx{measure}
+
+\item[MIR] The compiler's intermediate representation. Rattle has a fully
+defined formal semantics on its MIR, and the contracts are lifted to proof
+obligations over it. See Chapter~\ref{ch:03}.
+\idx{MIR}
+
+\item[Model] The mathematical value that stands for a type inside contracts,
+given by an implementation of the \texttt{Model} trait. A model and an
+invariant are the two things a type can carry. See Chapter~\ref{ch:13}.
+\idx{model}
+
+\item[Panic] An abort. Rattle has no unwinding: a panic kills the process
+without running destructors. Whether a function may panic is a matter of its
+attributes. See Chapter~\ref{ch:10}.
+\idx{panic}
+
+\item[Proof obligation] A proposition the compiler generates: an arithmetic
+operation that must not overflow, an index that must be in bounds, an
+\texttt{ensures} that must hold. The proof discharges all of them. See
+Chapter~\ref{ch:14}.
+\idx{proof obligation}
+
+\item[Proof term] The proof of one goal, as a value of the record type the
+compiler generated. AnTT checks it. See Chapter~\ref{ch:14}.
+\idx{proof term}
+
+\item[Refinement] The theorem, one per backend, that the bytes the backend
+proves about are a refinement of the MIR program the contract speaks of. See
+Chapter~\ref{ch:29}.
+\idx{refinement}
+
+\item[Research preview] A publication made early to share ideas and seek
+feedback, without a support promise. The repository uses the phrase for Rattle
+and for AnTT. See Chapter~\ref{ch:04}.
+\idx{research preview}
+
+\item[Rust dialect] The mode of a module that begins with
+\texttt{\#![dialect(Rust)]}: overflows and bad indices panic, floats may be
+NaN, declared types may be dropped. It is proved safe with no contracts. See
+Chapter~\ref{ch:05}.
+\idx{Rust dialect}
+
+\item[Specification] The vocabulary of a contract: the definitions in a crate's
+\texttt{specs/} folder, in AnTT. It is the document a person reviews, because
+the proof is checked by the machine and the specification is not. See
+Chapter~\ref{ch:26}.
+\idx{specification}
+
+\item[Tactic] A proof step the model or the writer names, such as
+\texttt{grind\_qf}, which searches for a proof from equalities and arithmetic.
+A default tactic may be set for goals not answered by hand. See
+Chapter~\ref{ch:16}.
+\idx{tactic}
+
+\item[Total] An attribute: the function does not panic, and it terminates if
+no thread is starved. A total function does no IO. A \texttt{main} that uses
+\texttt{println!} is not total. See Chapter~\ref{ch:10}.
+\idx{total}
+
+\item[Trusted base] Everything the claim depends on without proof: the
+compiler's front end, the AnTT checker, the RS toolchain of the bootstrap, the
+model of x86, the model of Linux, the assumptions of the threat model. See
+Chapter~\ref{ch:29}.
+\idx{trusted base}
+
+\item[Unconfined] An attribute: the function may exit and do any IO. A
+\texttt{main} that prints has to be unconfined. See Chapter~\ref{ch:10}.
+\idx{unconfined}
+
+\item[Universe level] The parameter written $\{ \ell \}$ that keeps types out of
+their own way, and that every proof passes along. See Chapter~\ref{ch:11}.
+\idx{universe level}
+
+\item[Verdict] What a build prints about a function: proved, or the open goals
+that remain. A passing build prints nothing about proofs except any axioms. See
+Chapter~\ref{ch:05}.
+\idx{verdict}
+
+\end{description}

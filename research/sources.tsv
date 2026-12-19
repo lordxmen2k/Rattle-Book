@@ -1,0 +1,52 @@
+id|authors|year|title|where|identifier|note
+readme-root|Anthropic PBC|2026|The Rattle repository README|rattle repository at commit 3237c149|repo:README.md|The goals, the demos, the security considerations and the open questions of the release.
+readme-lang|Anthropic PBC|2026|Rattle: the language folder|rattle repository at commit 3237c149|repo:rattle/README.md|How the compiler works, how it bootstraps, its limitations and the build instructions.
+agents|Anthropic PBC|2026|Working with this repository|rattle repository at commit 3237c149|repo:AGENTS.md|Read the matching skill before you write, and build the compiler first.
+guide|Anthropic PBC|2026|A guide to Rattle|rattle repository at commit 3237c149|repo:rattle/docs/GUIDE.md|The short guide: crates, contracts, proofs, the language and what is missing.
+reference|Anthropic PBC|2026|Rattle reference|rattle repository at commit 3237c149|repo:rattle/docs/REFERENCE.md|The detailed rules and the edge cases the guide leaves out.
+byhand|Anthropic PBC|2026|A proof by hand|rattle repository at commit 3237c149|repo:rattle/docs/BY_HAND.md|Separation-logic proofs of code that follows a raw pointer.
+macros|Anthropic PBC|2026|Contracts in macros|rattle repository at commit 3237c149|repo:rattle/docs/MACROS.md|Provisional rules for contracts inside macros.
+threat|Anthropic PBC|2026|Threat model|rattle repository at commit 3237c149|repo:rattle/docs/THREAT_MODEL.md|The trusted base, the known holes and the assumptions of the proof.
+threat-details|Anthropic PBC|2026|Threat model: the details|rattle repository at commit 3237c149|repo:rattle/docs/THREAT_MODEL_DETAILS.md|The long form of the threat model, with the lists behind it.
+skill-rattle|Anthropic PBC|2026|Writing and proving Rattle|rattle repository at commit 3237c149|repo:skills/rattle/SKILL.md|The Rattle skill: the model's work loop, its rules and what it must not do.
+skill-antt|Anthropic PBC|2026|AnTT, the AnTT skill|rattle repository at commit 3237c149|repo:skills/antt/SKILL.md|The AnTT skill: the other half of the model's instructions.
+antt-readme|Anthropic PBC|2026|AnTT: the proof assistant|rattle repository at commit 3237c149|repo:antt/README.md|What AnTT is, its trusted base and how to read a proof file.
+primer|Anthropic PBC|2026|AnTT: a primer for an agent that writes proofs|rattle repository at commit 3237c149|repo:antt/docs/primer.md|The long primer on AnTT: the commands, the language, the pitfalls.
+first-programs|Anthropic PBC|2026|First programs|rattle repository at commit 3237c149|repo:rattle/tests/first_programs/README.md|The 26 programs in the Rust dialect, and what their verdicts say.
+dialect|Anthropic PBC|2026|The Rust dialect|rattle repository at commit 3237c149|repo:rattle/tests/dialect/README.md|What changes in the Rust dialect.
+programs|Anthropic PBC|2026|The programs|rattle repository at commit 3237c149|repo:rattle/tests/programs/README.md|The smaller verified programs and the variants that must not prove.
+exprc|Anthropic PBC|2026|A Verified Compiler in Rattle|rattle repository at commit 3237c149|repo:rattle/examples/exprc/README.md|The compiler from a small expression language to x86 executables and its theorem.
+zlib|Anthropic PBC|2026|A Verified zlib in Rattle|rattle repository at commit 3237c149|repo:rattle/examples/zlib/README.md|The three implementations, the shared specification and the measurements.
+raytracer|Anthropic PBC|2026|A Verified Ray Tracer|rattle repository at commit 3237c149|repo:rattle/examples/ray_tracer/README.md|The rendering equation, the two implementations and the comparison with Embree.
+chunks|Anthropic PBC|2026|Parallel work on chunks|rattle repository at commit 3237c149|repo:rattle/examples/chunks/README.md|Parallel work on chunks of a slice and the postcondition for every chunk.
+rounding|Anthropic PBC|2026|Correctly rounded f32 functions|rattle repository at commit 3237c149|repo:rattle/examples/rounding/README.md|Seventeen float functions proved nearest to the real value.
+core|Anthropic PBC|2026|core: the library every crate gets|rattle repository at commit 3237c149|repo:rattle/library/core/README.md|What core contains and how to read a contract from it.
+std|Anthropic PBC|2026|std: the library for programs with an operating system|rattle repository at commit 3237c149|repo:rattle/library/std/README.md|What std contains and what a program must list.
+statements|Anthropic PBC|2026|Contracts: the statement language|rattle repository at commit 3237c149|repo:rattle/compiler/proving/statements/README.md|A contract is one spec; the other clauses are sugar for it.
+derivation|Anthropic PBC|2026|Derivations|rattle repository at commit 3237c149|repo:rattle/compiler/proving/derivation/README.md|The typing rules that prove a typed body; nothing here is trusted.
+proofterms|Anthropic PBC|2026|Proof terms|rattle repository at commit 3237c149|repo:rattle/compiler/proving/proof-terms/README.md|How a derivation becomes goals and a proof; AnTT checks the proof.
+refinement|Anthropic PBC|2026|What the compiler proves|rattle repository at commit 3237c149|repo:rattle/compiler/backend/refinement/README.md|The theorem that carries contracts to the bytes of the executable.
+ffi|Anthropic PBC|2026|Calling C and Rust|rattle repository at commit 3237c149|repo:rattle/compiler/backend/abi/ffi/README.md|Foreign calls take their contract as an axiom.
+backend|Anthropic PBC|2026|The backend|rattle repository at commit 3237c149|repo:rattle/compiler/backend/README.md|The backend takes MIR to an executable.
+anthropic-verification|Anthropic|2026|LLMs are making formal software verification feasible at a much larger scale|Anthropic research, 22 October 2026|url:https://www.anthropic.com/research/formal-verification|The 123 library experiment, the bugs found, and the limitations.
+hn-thread|Hacker News|2026|Anthropic's Rattle Language|news.ycombinator.com, 17-18 December 2026|url:https://news.ycombinator.com/item?id=50953345|The main discussion of the release.
+hn-creators|Hacker News|2026|Questions answered by the creators|news.ycombinator.com, 17-18 December 2026|url:https://news.ycombinator.com/item?id=50954454|The creators on the design and on releasing early.
+issue-24|anthropics/rattle issue 24|2026|Some problems with the language and its purpose, mainly around reviewing specs|GitHub, December 2026|url:https://github.com/anthropics/rattle/issues/24|The review-of-specifications argument, with two worked experiments.
+issue-5|anthropics/rattle issue 5|2026|Did a model ever try to cheat a proof?|GitHub, December 2026|url:https://github.com/anthropics/rattle/issues/5|The question of the model that weakens the contract.
+issue-13|anthropics/rattle issue 13|2026|Will official rattlec binaries support reproducible builds? Just trying to set expectations|GitHub, December 2026|url:https://github.com/anthropics/rattle/issues/13|The bootstrap wall and the request for prebuilt binaries.
+issue-44|anthropics/rattle issue 44|2026|rattle.wiki, The unofficial community document website is under construction|GitHub, December 2026|url:https://github.com/anthropics/rattle/issues/44|The unofficial community documentation effort.
+issue-48|anthropics/rattle issue 48|2026|Add first-class support for macOS and other Unix-like systems|GitHub, December 2026|url:https://github.com/anthropics/rattle/issues/48|The request for macOS support and the answer that says use a Linux VM.
+issue-1|anthropics/rattle issue 1|2026|Fable 5.2 Safeguards triggering on inspecting the repo|GitHub, December 2026|url:https://github.com/anthropics/rattle/issues/1|Models refusing to audit the repository as a cyber task.
+rattleup|mikamika06|2026|rattleup: prebuilt binaries, an installer and a Docker image for Rattle|GitHub, December 2026|url:https://github.com/mikamika06/rattleup|Unofficial binaries built from the same commit.
+rattle-workshop|pete-builds|2026|rattle-workshop: a tested container recipe for bootstrapping the compiler|GitHub, December 2026|url:https://github.com/pete-builds/rattle-workshop|A container route through the bootstrap.
+rattlings|fkodom|2026|rattlings: small rustlings-style exercises for reading and writing Rattle|GitHub, December 2026|url:https://github.com/fkodom/rattlings|Exercises not yet checked by the compiler.
+rattle-doctor|Zdgsd|2026|rattle-doctor: can your machine run Anthropic's Rattle?|GitHub, December 2026|url:https://github.com/Zdgsd/rattle-doctor|A readiness check for the bootstrap.
+awesome-rattle|lahavi|2026|Awesome Rattle: a curated list of resources, guides, and tools|GitHub, December 2026|url:https://github.com/lahavi/awesome-rattle|The community index of the release's first days.
+rattle-by-example|mikamika06|2026|rattle-by-example: a guide site with annotated examples|GitHub, December 2026|url:https://github.com/mikamika06/rattle-by-example|A community guide site.
+parser-bugs|modulovalue|2026|Three bugs in Anthropic's verified Rattle parser|modulovalue.com, December 2026|url:https://modulovalue.com/blog/bugs-in-a-verified-parser/|Valid programs the proved parser rejects, because the grammar of the surface language is trusted.
+rattle-audit|dhruvildarji|2026|rattle-audit: lists what a person still has to review in a proved program|GitHub, December 2026|url:https://github.com/dhruvildarji/rattle-audit|A community auditor for the review surface.
+rattle-assure|EuanSmith2|2026|rattle-assure: reports what a project's proofs rest on|GitHub, December 2026|url:https://github.com/EuanSmith2/rattle-assure|A community tool that reports unproved functions, axioms and FFI.
+rattle-contract-review|TheTradoor|2026|rattle-contract-review: extracts contracts with Rattle's own parser and diffs them between commits|GitHub, December 2026|url:https://github.com/TheTradoor/rattle-contract-review|A community tool that diffs contracts across commits.
+rattlekit|ohernandezdev|2026|rattlekit: editor support and a linter for Rattle|GitHub, December 2026|url:https://github.com/ohernandezdev/rattlekit|Editor support that shows proof goals as diagnostics.
+rattle-playground|mikamika06|2026|rattle-playground: an unofficial online playground for Rattle|GitHub, December 2026|url:https://github.com/mikamika06/rattle-playground|An online playground whose compiler adapter is not yet attached.
+xenospectrum|XenoSpectrum|2026|Anthropic releases Rattle, a formally verified language|xenospectrum.com, December 2026|url:https://xenospectrum.com/en/anthropic-rattle-verified-zlib/|A close reading of the zlib demonstration.

@@ -1,0 +1,257 @@
+% =====================================================================
+%  Rattle: A Beginner's Book of Proofs
+%  preamble: design tokens, type, code and the furniture.
+%  Typeset with XeLaTeX; index built with makeindex.
+% =====================================================================
+
+% ---- palette ---------------------------------------------------------
+\usepackage[table]{xcolor}
+\definecolor{paper}{HTML}{F8F6F1}
+\definecolor{panel}{HTML}{EFECE4}
+\definecolor{ink}{HTML}{1B1B1F}
+\definecolor{inkdim}{HTML}{5E5E68}
+\definecolor{indigo}{HTML}{2B3E6B}
+\definecolor{rust}{HTML}{B0492A}
+\definecolor{seal}{HTML}{3F6B5E}
+\definecolor{rule}{HTML}{D8D3C6}
+
+% ---- type ------------------------------------------------------------
+\usepackage{fontspec}
+\setmainfont{Libertinus Serif}[Path=../fonts/, Extension=.otf,
+  UprightFont=LibertinusSerif-Regular, ItalicFont=LibertinusSerif-Italic,
+  BoldFont=LibertinusSerif-Bold, BoldItalicFont=LibertinusSerif-BoldItalic]
+\setsansfont{Libertinus Sans}[Path=../fonts/, Extension=.otf,
+  UprightFont=LibertinusSans-Regular, ItalicFont=LibertinusSans-Italic,
+  BoldFont=LibertinusSans-Bold]
+\setmonofont{DejaVu Sans Mono}[Path=../fonts/, Extension=.ttf,
+  UprightFont=DejaVuSansMono, BoldFont=DejaVuSansMono-Bold,
+  Scale=0.88, Ligatures=TeXOff]
+\newfontfamily\displayfont{Libertinus Serif Display}[Path=../fonts/,
+  Extension=.otf, UprightFont=LibertinusSerifDisplay-Regular]
+\newfontfamily\displaybold{Libertinus Serif Display}[Path=../fonts/,
+  Extension=.otf, UprightFont=LibertinusSerifDisplay-Regular,
+  BoldFont=LibertinusSerif-Semibold]
+\newfontfamily\mathfallback{Libertinus Math}[Path=../fonts/,
+  Extension=.otf, UprightFont=LibertinusMath-Regular]
+\newfontfamily\bracefont{DejaVu Sans}[Path=../fonts/, Extension=.ttf,
+  UprightFont=DejaVuSans]
+
+% ---- mathematics -----------------------------------------------------
+\usepackage{amsmath}
+\usepackage{unicode-math}
+\setmathfont{LibertinusMath-Regular.otf}[Path=../fonts/]
+\usepackage{amsthm}
+
+% ---- the rest of the package stack ----------------------------------
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathmorphing,decorations.markings,arrows.meta,
+  positioning,calc,shapes.geometric,patterns}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{needspace}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{eso-pic}
+\usepackage{url}
+\urlstyle{tt}
+\usepackage[english]{babel}
+\usepackage{csquotes}
+\usepackage{microtype}
+\usepackage{makeidx}
+\usepackage{etoolbox}
+\usepackage[bookmarksdepth=2,colorlinks=true,
+  linkcolor=indigo,urlcolor=indigo,citecolor=ink,
+  pdfborder={0 0 0},pdftitle={\bookFullTitle},
+  pdfauthor={\bookAuthor}]{hyperref}
+\usepackage{xurl}
+
+\makeindex
+
+% ---- page geometry: 6 x 9 in trim ------------------------------------
+\usepackage[
+  paperwidth=6in, paperheight=9in,
+  inner=0.80in, outer=0.62in,
+  top=0.80in, bottom=0.78in,
+  headheight=20pt, headsep=13pt,
+  footskip=24pt
+]{geometry}
+
+\pagecolor{paper}
+\color{ink}
+
+% ---- paragraph rhythm ------------------------------------------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\linespread{1.03}
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+\sloppy
+\setlength{\emergencystretch}{1.5em}
+
+\setlist[itemize]{leftmargin=1.2em,itemsep=2.5pt,topsep=3pt,parsep=0pt,
+  label=\textcolor{rust}{\textbullet}}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=3pt,topsep=3pt,parsep=0pt,
+  label=\textcolor{rust}{\sffamily\bfseries\theenumi.}}
+
+% ---- running heads and folios ----------------------------------------
+\newcommand{\openingpage}{\thispagestyle{openpage}}
+\fancypagestyle{openpage}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[LE]{\sffamily\fontsize{7.4}{9}\selectfont\color{inkdim}\bookFullTitle}
+\fancyhead[RO]{\sffamily\fontsize{7.4}{9}\selectfont\color{inkdim}\leftmark}
+\fancyfoot[LE,RO]{\sffamily\fontsize{7.8}{9}\selectfont\color{inkdim}\thepage}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter\ \ #1}{}}
+
+% ---- part pages ------------------------------------------------------
+\newcommand{\partaccounttext}{}
+\newcommand{\setpartaccount}[1]{\gdef\partaccounttext{#1}}
+\newcommand{\printpartaccount}{%
+  \par\vspace{16pt}\noindent
+  \begin{minipage}{\textwidth}%
+  \normalfont\normalsize\color{ink}\partaccounttext
+  \end{minipage}}
+
+\titleformat{\part}[display]
+  {\normalfont\raggedright\thispagestyle{openpage}}
+  {\sffamily\bfseries\fontsize{9}{11}\selectfont\color{rust}\MakeUppercase{Part \thepart}}
+  {10pt}
+  {\displayfont\fontsize{30}{34}\selectfont\color{ink}}
+  [\vspace{12pt}{\color{rust}\rule{\textwidth}{2.2pt}}\printpartaccount]
+\titlespacing*{\part}{0pt}{0.9in}{22pt}
+
+% ---- chapter openers -------------------------------------------------
+\titleformat{\chapter}[display]
+  {\normalfont\raggedright\thispagestyle{openpage}}
+  {\sffamily\bfseries\fontsize{8.6}{10}\selectfont\color{rust}\MakeUppercase{Chapter \thechapter}}
+  {7pt}
+  {\displayfont\fontsize{25}{28}\selectfont\color{ink}}
+  [\vspace{9pt}{\color{rust}\rule{\textwidth}{2pt}}]
+\titlespacing*{\chapter}{0pt}{-0.14in}{14pt}
+
+\titleformat{\section}
+  {\sffamily\bfseries\fontsize{13}{16}\selectfont\color{ink}}
+  {\textcolor{rust}{\thesection}}{0.55em}{}
+\titlespacing*{\section}{0pt}{15pt}{5pt}
+
+\titleformat{\subsection}
+  {\sffamily\bfseries\fontsize{10.4}{13}\selectfont\color{inkdim}}
+  {\thesubsection}{0.55em}{}
+\titlespacing*{\subsection}{0pt}{11pt}{3pt}
+
+\newcommand{\chapterlead}[1]{%
+  \par\vspace{2pt}%
+  {\raggedright\itshape\fontsize{11.2}{15}\selectfont\color{indigo}#1\par}%
+  \vspace{9pt}}
+
+% ---- counters --------------------------------------------------------
+\numberwithin{equation}{chapter}
+\numberwithin{figure}{chapter}
+\numberwithin{table}{chapter}
+
+% ---- theorem-like environments --------------------------------------
+\newtheoremstyle{rbthm}{8pt}{8pt}{\normalfont}{0pt}%
+  {\sffamily\bfseries\color{indigo}}{.}{5pt}{}
+\newtheoremstyle{rbdef}{8pt}{8pt}{\normalfont}{0pt}%
+  {\sffamily\bfseries\color{seal}}{.}{5pt}{}
+\newtheoremstyle{rbnote}{8pt}{8pt}{\normalfont}{0pt}%
+  {\sffamily\bfseries\color{inkdim}}{.}{5pt}{}
+
+\theoremstyle{rbthm}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{rbdef}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{principle}[theorem]{Principle}
+\newtheorem{notation}[theorem]{Notation}
+
+\theoremstyle{rbnote}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{question}[theorem]{Question}
+
+\renewcommand{\proofname}{\sffamily\bfseries\color{indigo}Proof}
+
+% ---- boxes -----------------------------------------------------------
+\newtcolorbox{snapshotbox}{enhanced,breakable,colback=panel,colframe=panel,
+  boxrule=0pt,leftrule=2.2pt,arc=0pt,outer arc=0pt,left=9pt,right=9pt,
+  top=5pt,bottom=5pt,before skip=8pt,after skip=8pt,fontupper=\small,
+  before upper={\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont\color{inkdim}FROM THE SNAPSHOT\par\vspace{2pt}}}
+
+\newtcolorbox{warning}{enhanced,breakable,colback=paper,colframe=paper,
+  boxrule=0pt,leftrule=2.2pt,arc=0pt,outer arc=0pt,left=9pt,right=4pt,
+  top=4pt,bottom=4pt,before skip=6pt,after skip=6pt,fontupper=\small,
+  before upper={\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont\color{rust}WHERE IT GOES WRONG\par\vspace{2pt}}}
+
+\newtcolorbox{takeaway}{enhanced,breakable,colback=panel,colframe=panel,
+  boxrule=0pt,leftrule=2.2pt,arc=0pt,outer arc=0pt,left=9pt,right=9pt,
+  top=5pt,bottom=5pt,before skip=8pt,after skip=8pt,fontupper=\small,
+  before upper={\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont\color{seal}WHAT YOU SHOULD BE ABLE TO SAY\par\vspace{2pt}}}
+
+\newtcolorbox{withai}{enhanced,breakable,colback=panel,colframe=panel,
+  boxrule=0pt,leftrule=2.2pt,arc=0pt,outer arc=0pt,left=9pt,right=9pt,
+  top=5pt,bottom=5pt,before skip=8pt,after skip=8pt,fontupper=\small,
+  before upper={\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont\color{indigo}WITH THE MODEL\par\vspace{2pt}}}
+
+\newtcolorbox{alonebox}{enhanced,breakable,colback=paper,colframe=paper,
+  boxrule=0pt,leftrule=2.2pt,arc=0pt,outer arc=4pt,left=9pt,right=4pt,
+  top=4pt,bottom=4pt,before skip=6pt,after skip=6pt,fontupper=\small,
+  before upper={\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont\color{seal}ALONE\par\vspace{2pt}}}
+
+% ---- exercises and solutions ----------------------------------------
+\newenvironment{exercises}{%
+  \par\addvspace{16pt}\needspace{5\baselineskip}%
+  \noindent{\sffamily\bfseries\fontsize{8.4}{10}\selectfont\color{rust}EXERCISES}\par
+  \vspace{1.5pt}\noindent{\color{rust}\rule{\textwidth}{0.6pt}}\par\vspace{6pt}%
+  \begin{enumerate}[label={\sffamily\bfseries\color{indigo}\thechapter.\arabic*},
+    ref={\thechapter.\arabic*},leftmargin=2.6em,itemsep=5pt,topsep=2pt]%
+}{%
+  \end{enumerate}\par\addvspace{8pt}}
+
+\newenvironment{solution}[1]{%
+  \par\addvspace{7pt}\noindent{\sffamily\bfseries\color{indigo}\ref{#1}}\quad\ignorespaces
+  }{\par}
+
+% ---- citations, index, quoted material ------------------------------
+% #1 is the title as it appears in the source ledger; #2 is what prints.
+\newcommand{\sref}[2]{\textup{(\textcolor{inkdim}{#2})}}
+\newcommand{\idx}[1]{\index{#1}}
+\newenvironment{heldquote}[1]{%
+  \par\addvspace{9pt}\begin{minipage}{0.92\textwidth}
+  \itshape\color{indigo}\small}{\par\end{minipage}\par\vspace{4pt}}
+\newcommand{\quotedby}[1]{{\par\vspace{2pt}\upshape\sffamily\fontsize{7.6}{9}\selectfont\color{inkdim}#1\par}}
+
+% ---- a code listing, generated from the pinned repository ------------
+% The file listings/#1.tex is written by build/gen_listings.py from a file
+% of the snapshot; nothing in it is typed by hand.
+\newcommand{\rattlelisting}[1]{%
+  \IfFileExists{listings/#1}{\input{listings/#1}}{%
+    \par\addvspace{8pt}\noindent\fbox{\small\ttfamily listing not generated: #1}\par\addvspace{8pt}}}
+
+% ---- a few shorthands ------------------------------------------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\snap}{\texttt{\snapCommit}}
+
+% ---- full-bleed cover pages -----------------------------------------
+\newcommand{\fullbleed}[1]{%
+  \AddToShipoutPictureBG*{\AtPageLowerLeft{%
+    \includegraphics[width=\paperwidth,height=\paperheight]{#1}}}}

@@ -1,0 +1,19 @@
+\begin{solution}{ex:15.1}
+Write the specification, the code and the contracts with the default tactic's line; run the dev build; read the open goals and copy their names and facts; write every loop's invariant first; for each goal, decide whether it follows from the facts and either prove it or strengthen a contract or invariant; stop when the ordinary build exits zero. The invariants come first because they are the facts the other goals need; answering goals before them closes goals that reopen or leaves them unprovable.
+\end{solution}
+
+\begin{solution}{ex:15.2}
+Read the printed facts. If the goal is true from them, the tactic needs help: add a lemma to the rule set or answer that goal. If the goal is false from them, no tactic will close it, and the invariant or a callee's postcondition is missing a fact; strengthen it.
+\end{solution}
+
+\begin{solution}{ex:15.3}
+A hole is a place left unfinished on purpose; the checker reports its goal. A finished build cannot contain one because the record of obligations has to fill every field and the checker refuses a term with a hole in the working mode only, not in the final check.
+\end{solution}
+
+\begin{solution}{ex:15.4}
+Status three means a limit was met, such as the step limit of a declaration. It says nothing against the text. Read the refusal, simplify the term or shorten the unfolding, give the tactic less with \texttt{only}, or raise the limit if the cost grows with the input; in a crate the step limit cannot be raised.
+\end{solution}
+
+\begin{solution}{ex:15.5}
+It has weakened the promise of the caller by strengthening its precondition, so the build passes for fewer inputs than before. The skill forbids it unless asked. Say so, revert the clause, and ask which goal is open and why.
+\end{solution}

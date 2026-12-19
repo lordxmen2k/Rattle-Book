@@ -1,0 +1,56 @@
+% The body of the book: seven parts, thirty chapters in order.
+% Chapters are input when their file exists, so the book can be built
+% while it is being written; the manuscript gate refuses a missing one.
+
+\newcommand{\putchapter}[1]{\IfFileExists{chapters/#1}{\input{chapters/#1}}{}}
+
+\setpartaccount{\input{parts/part1}}
+\part{Why a Proof}
+\putchapter{ch01}
+\putchapter{ch02}
+\putchapter{ch03}
+\putchapter{ch04}
+
+\setpartaccount{\input{parts/part2}}
+\part{Before the Proof: the Language}
+\putchapter{ch05}
+\putchapter{ch06}
+\putchapter{ch07}
+\putchapter{ch08}
+\putchapter{ch09}
+
+\setpartaccount{\input{parts/part3}}
+\part{Contracts}
+\putchapter{ch10}
+\putchapter{ch11}
+\putchapter{ch12}
+\putchapter{ch13}
+
+\setpartaccount{\input{parts/part4}}
+\part{Closing the Proof}
+\putchapter{ch14}
+\putchapter{ch15}
+\putchapter{ch16}
+\putchapter{ch17}
+
+\setpartaccount{\input{parts/part5}}
+\part{The Examples}
+\putchapter{ch18}
+\putchapter{ch19}
+\putchapter{ch20}
+\putchapter{ch21}
+
+\setpartaccount{\input{parts/part6}}
+\part{The AI Partner}
+\putchapter{ch22}
+\putchapter{ch23}
+\putchapter{ch24}
+\putchapter{ch25}
+\putchapter{ch26}
+
+\setpartaccount{\input{parts/part7}}
+\part{Alone, and After}
+\putchapter{ch27}
+\putchapter{ch28}
+\putchapter{ch29}
+\putchapter{ch30}

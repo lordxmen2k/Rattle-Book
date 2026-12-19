@@ -1,0 +1,19 @@
+\begin{solution}{ex:05.1}
+It selects the Rust dialect: overflow and bad indices panic, floats may be NaN, declared types are droppable, and a clause cannot be written in the module. It leaves the memory-safety check and the verdict in place: the program is still proved safe.
+\end{solution}
+
+\begin{solution}{ex:05.2}
+A verdict rests on the contracts of everything the program reaches. If it reaches a library module that has no proof yet, the compiler cannot give a verdict for the whole program, and the std README says such a program needs \texttt{proved = False}. The program's own code can be innocent.
+\end{solution}
+
+\begin{solution}{ex:05.3}
+First, the verdict says only that the program is safe; it may panic, run forever or print anything. Second, the repository states that six of its own first programs panic. Third, the dialect imposes no contract on output, so there is no statement a proof could check about correctness of the output.
+\end{solution}
+
+\begin{solution}{ex:05.4}
+\texttt{bowling\_night}, \texttt{dungeon\_crawl}, \texttt{grocery\_receipt}, \texttt{matrix\_product}, \texttt{meter\_ring\_buffer} and \texttt{weekly\_timesheet}. A panic is a defined behaviour, so a program that panics is still memory-safe; the verdict never claimed it would not panic.
+\end{solution}
+
+\begin{solution}{ex:05.5}
+A contract could promise that if the input is a list of valid tokens, the result is a vector of the tokens in the same order, and that on an invalid word the result is an error. It could promise that the function terminates. The verdict promises none of these.
+\end{solution}

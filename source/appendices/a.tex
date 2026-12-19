@@ -1,0 +1,85 @@
+\chapter{Symbols and substitutions}
+\label{app:a}
+
+This appendix collects the notation that the chapters use without stopping to
+define it, and the few places where the typesetting of a listing is not the
+character in the file.
+
+\section*{The symbols of a contract}
+
+A contract, and the AnTT inside it, uses the following. The table is a
+glossary, not a grammar: the reference in the repository is the grammar.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{0.72in}>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+Symbol & Meaning in a contract or a proof \\
+\midrule
+\texttt{requires} & what the caller must prove before the call; never checked at run time \\
+\texttt{ensures} & what holds when the function returns; \texttt{result} is the return value \\
+$\equiv$ & equality of mathematical values \\
+$\times$ & and \\
+$\uplus$ & or \\
+$\to$ & implies \\
+$\lambda x.\,b$ & the function that maps $x$ to $b$ \\
+$\mathbb{N}$, $\mathbb{Z}$ & the natural and the integer numbers \\
+$\forall$, $\exists$ & for all, there is \\
+$\mapsto$ & the arm of an \texttt{elim} that answers one case \\
+\texttt{?} & a part of a proof not yet written; the build prints the goal \\
+\texttt{\_} & a value the proof does not care about \\
+\texttt{x.now} & the value a shared reference points to \\
+\texttt{x.old}, \texttt{x.new} & the value before and after a mutable borrow \\
+$\{ \ \}$ after \texttt{requires} & a proposition, not code: it never runs \\
+\bottomrule
+\end{tabularx}
+\caption{The notation of contracts and proofs.}
+\label{tab:a-symbols}
+\end{table}
+
+\section*{The four attributes}
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{1.18in}>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+Written & What it promises \\
+\midrule
+no contract & no undefined behaviour; may panic or run forever \\
+\texttt{requires} & the caller proves it; nothing checks it at run time \\
+\texttt{ensures} & holds if the function returns \\
+\texttt{\#[never\_panics]} & the function does not panic \\
+\texttt{\#[total]} & does not panic, and terminates if no thread is starved; a total function does no IO \\
+\texttt{\#[unconfined]} & may exit and do any IO, such as \texttt{println!} \\
+\bottomrule
+\end{tabularx}
+\caption{The clauses and attributes of the guide.}
+\label{tab:a-attributes}
+\end{table}
+
+\section*{The substitutions made in the listings}
+
+The code is set in DejaVu Sans Mono. Its coverage stops short of a few
+mathematical characters that the repository's files use, and the build maps
+them to symbols of the book's mathematical font. No other character is changed:
+what the reader sees on the page is the character in the file.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{0.62in}>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+In the file & On the page \\
+\midrule
+$\ell$ & the script small l used for a universe level, set as $\ell$ \\
+$\parallel$ & the parallel symbol, set in the mathematical font \\
+$\mathcal{l}$, $\mathcal{A}$, $\mathcal{C}$, $\mathcal{F}$, $\mathcal{l}$ (script) & the script letters, set in the mathematical font \\
+$\mathbb{E}$, $\mathbb{0}$, $\mathbb{1}$ & the double-struck E and digits, set in the mathematical font \\
+$\{ \! \{$ and $\} \! \}$ & the white curly brackets, set in DejaVu Sans rather than the mono face \\
+\bottomrule
+\end{tabularx}
+\caption{Characters of the listings whose glyph is taken from another face.}
+\label{tab:a-glyphs}
+\end{table}
+
+\section*{Spelling}
+
+British spelling is used throughout: \emph{behaviour}, \emph{licence} as a noun,
+\emph{prove} in the mathematical sense, \emph{program} rather than programme,
+and \emph{artefact}.

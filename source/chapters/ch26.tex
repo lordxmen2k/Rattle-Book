@@ -1,0 +1,106 @@
+\chapter{Reviewing the Specification}
+\label{ch:26}
+\chapterlead{The checker checks a proof against a statement, so the only sentence a person has to review is the statement. This chapter gives a method for reading a contract as a promise, lists the questions that find a weak specification, and reads the repository's own account of what review has to become.}
+
+\section{The part the checker cannot read}
+
+Part VI has divided the work and named the ways a proof gets faked. This chapter is the positive half of the same subject: given a proved program, how does a person decide that its specification says what the program should do? The repository's tracker holds the argument in the words of a reader who worked it out for themselves \sref{Some problems with the language and its purpose, mainly around reviewing specs}{anthropics/rattle issue 24}. The issue's title puts the subject where it belongs, and its body reports two worked experiments on reviewing specifications. The book's summary of the argument is the sentence the threat model implies: the proof is about the code, the specification is about the world, and the checker has no opinion about the world.
+
+\begin{definition}[Specification review]\label{def:26-review}
+\textbf{Specification review}\idx{specification review} is the work of deciding whether a program's contracts state the promise a person intends to make. It reads the top-level clause as an English sentence, checks that every case the promise should cover is covered, reads the definitions the clause names, and tries to break the promise by changing the program.
+\end{definition}
+
+The repository's own list of open questions names the same problem from the language's side: contract legibility asks how to make contracts legible to human readers who are not familiar with the proof language, and how to design the default that leads a beginner to the right habit \sref{The Rattle repository README}{Rattle, README}. That is the programme this chapter equips a reader to join: not to make a checker read intent, but to make a contract readable by the person who has the intent.
+
+\section{A contract read as a promise}
+
+The running example's specification is four lines and is the best place to practise the reading. The specification library imports the natural numbers, a boolean comparison and a conditional, and defines a function that returns the larger of its two arguments by comparing them.
+
+\begin{snapshotbox}
+The specification the running example's clause names: a function from two natural numbers to one, defined by a comparison and a conditional.
+\rattlelisting{max-spec}
+\end{snapshotbox}
+
+The function that the proof is about has an ensures clause that names this definition. Reading the clause back in English, a reviewer says: for every pair of bytes, if the function returns, its result equals the larger of the two. The precondition is empty, so every pair of bytes is a case the function must handle. The clause is a promise about a mathematical value, because a byte in a contract is a natural number and the equality is mathematical equality. There is no input for which the promise is silent except by not returning; and the crate's total mark, if the function has one, is a separate promise about returning.
+
+The reading has to include the definitions, and this is where a reviewer's first hour usually goes. The definition of larger is a conditional on a comparison: if the first argument is less than the second, the result is the second, otherwise the first. Reading that definition answers the question of what larger means for equal arguments. A reviewer who stopped at the clause would know the guarantee only as long as they trusted the name; a reviewer who reads the definition knows whether the name means what the clause's English sentence says.
+
+\begin{example}[A model in the reading]\label{exm:26-model}
+A function over a vector has an ensures clause that speaks about the list of its elements. The reviewer reads the type's model in the guide's chapter on invariants: the model is the mathematical value that contracts see, so the clause is about the list and not about the pointer, the capacity or the layout. The English sentence the reviewer writes uses the word list, and the sentence is the promise. A bug in the code that only changes the capacity is invisible to the contract, which is correct: the promise is about the list.
+\end{example}
+
+\section{The questions that find a weak specification}
+
+A reviewer with a contract and an afternoon should ask six questions, in an order that moves from the text to the world.
+
+The first question is whether the quantification\idx{quantification} is the one the reviewer means. For which inputs is the contract written? An empty precondition is a promise about every input. A precondition that names a bound is a promise about the inputs that meet it, and a caller who does not meet it is not promised anything. A reviewer should ask whether the precondition excludes any input the intended callers will actually use, and whether the promise is made for the state of the world the reviewer intends. The guide's table of clauses gives the reading of each: a requires is proved by the caller, an ensures holds if the function returns, a total mark adds termination and no panic, and an unconfined mark says the function may exit and do any IO.
+
+The second question is whether every case\idx{case} is covered. The vector's pop contract is the model example: one clause for the empty vector, one for the non-empty vector, and each clause names its case. The counter's worker has four clauses: a precondition on the shares, a postcondition with a count, a termination clause about the lock limit, and a panic clause that is a bottom. The programs document's must-not-prove column is a list of cases that matter: a buffer kept after growth, a task not spawned, a short write ignored, a use after close. A contract that omits one of those cases is a contract that a variant of the program can satisfy while being wrong.
+
+The third question is whether the clause means what the words say. The earlier chapters gave the list of traps: a name in a pattern binds a variable; a clause about two mutable references to the same place may ask for nothing; an alias may make a definition say more than it reads; a clause whose statement is the top may leave no goal at all; a clause after a bottom is never proved; a type alias or a renamed import may change what a name means. The reviewer asks to see the definitions the clause names, and if the clause imports a definition with a local name, the reviewer reads the import.
+
+The fourth question is whether there is a way for the program to be safe and the promise false. The answer is found by breaking the body. A reviewer who takes a function whose clause says the result is the larger and changes the body to return the smaller has written the variant that should not prove. If the build still exits zero, the contract is too weak. The skill's advice is the same in the imperative, and the repository's own programs come with the variants that make it a habit.
+
+The fifth question is what the contract does not say. A function that has no clause about IO may still make calls through its arguments, and the guide's table says a contract never rules out running out of stack and only a special limit rules out running out of heap. A total function does no IO because a system call may block. A reviewer who asks for a guarantee about memory, termination, panic, IO and timing should check that the contract has a clause for each one the promise needs.
+
+The sixth question is whether the reviewer can state the promise in one sentence without reference to the proof language. If the sentence is a restatement of the code, the reviewer has not found the specification; if the sentence uses a word the reviewer cannot define without opening a file, the promise is not yet legible. The exercise is the book's own Chapter~\ref{ch:13} habit, and it is the one a reviewer will use most often.
+
+\section{Reading a large specification in practice}
+
+A reviewer who has practised on the running example should try a contract from one of the large examples, because the promises there are the shape a reviewer will meet in real work. The zlib decompressor is the best one to start with: its contract is a single ensures clause that eliminates over the result, and the three arms of the elimination are three promises. In the first arm, the function returns a count and the count is at most the output buffer's length and the reference decoder of the stream's prefix returns exactly the bytes the function wrote. In the second arm, the function returns the invalid error and the reference decoder returns no value for the stream. In the third arm, the function returns the too-small error and every possible decoded output is longer than the buffer the caller gave. A reviewer reads the clause in English as: either the buffer was big enough and it now holds what the format says the stream decodes to, or the stream is malformed, or the buffer was too small and a longer one would have been needed.
+
+The reading exposes the questions the checklist asks. The quantification is over every stream and every buffer, with a precondition that bounds the caller's obligations. The cases are the three arms, and a fourth case, a function that returned neither an error nor a correct count, is excluded by the return type. The definitions the clause names, the reference decoder and the formatted output, are the ones the reviewer must open to know what the words mean; the document's own honesty is that the reference decoder's agreement with the format used in practice is tested and not proved. What the contract does not say is where a reader who only wanted a bound might look: it does not bound the time, and it does not promise the call returns, except through the crate's total mark, which is separate.
+
+The same exercise on a contract with a clause about IO teaches the reviewer to look for the clauses that are absent. A program that copies its input has a claim about the calls it makes, and the programs document says its variants must not prove when the author ignores a short write. The clause a reviewer reads is the one that says the relation between the bytes read and the bytes written; the clause a reviewer looks for and does not find is the one that says how many calls the program makes, unless the contract carries an IO clause of its own. The guide's table is the list of what a clause can say, and the table's last row is the most important for a reviewer: a contract with no clause makes no system call except through its arguments or a static, but it may panic or never return. A reviewer who reads that row knows which silences are part of the design.
+
+A last exercise is to read a contract whose clause names a specification that is itself a function of two arguments. The maximum example is one; the counter's counted specification is another, with the shares as its argument; and the zlib's deflated predicate is a third, with the content and the output buffer and a count. In each case a reviewer writes the sentence with the arguments in the order they appear, then checks that the code's loop or branch corresponds to the way the specification recurses. A specification that recurses on a list is proved by a loop whose invariant is a statement about the loop's current list, and the reviewer's sentence should say what the loop has already done. That sentence is the one a proof author needs and the one the engineering team can read.
+
+\section{The legibility habits}
+
+The open question about contract legibility is a research problem, and a reader can still adopt habits that make a contract easier to read while the research is done. The first habit is to write the English sentence beside the clause, as the book's chapters have done, and to keep the sentence in the repository where the next reader will see it. The second is to name the clauses: the vector's pop and the counter's worker both give their clauses names, and the names are the first thing a reader sees. The third is to use models so that a contract talks about lists and numbers rather than about fields and pointers; the vector's contract is the model of the guide's chapter on invariants, and the tree's sum in the application talks about a tree rather than about a buffer.
+
+The fourth habit is to keep one specification beneath the named clauses, as the statement language does, so that a reviewer reads one predicate rather than four. The fifth is to avoid the shapes that the threat model lists as misleading: a pattern that looks like a constant, a clause whose operator is imported, a quantifier that binds a parameter's name again, a type alias that changes what a name means. The sixth is to say what the contract does not promise: the guide's table of clauses is the checklist of the promises a contract can make about panic, termination, IO and locking, and a contract that has none of a family of clauses makes the default promise of that family.
+
+A reviewer who follows the six habits has done what the legibility research is aiming at, in the small: a sentence a colleague can read, a name a reader can remember, a model that says what the values are, one predicate beneath the clauses, none of the misleading shapes, and an honest silence where the proof says nothing.
+
+\section{Two worked experiments}
+
+The issue that names the review problem reports two worked experiments, and a reader who wants to repeat the exercise can do it with any of the repository's small programs. The first experiment is a review of a contract against its English reading: take a clause, write the sentence, then check the code for the case the sentence hides. The second is a review of a variant: change the contract until the wrong program proves, and say in the report what the wrong program does. Both experiments end in the same place: a sentence about the promise that the reviewer can defend.
+
+The book's own recommendation is to keep both experiments in the crate. Write the specification's English sentence in a comment beside the top-level contract, and write the wrong variant of the body in a test that the build must refuse. The sentence is for the reviewer and the variant is for the specification. Neither is a proof; both are the part of the review that the proof cannot do.
+
+\begin{example}[The empty promise]\label{exm:26-empty}
+A function that computes a hash has an ensures clause that says the result is a natural number. The clause is true of every implementation that returns a natural number, and the proof is one line. Read as an English sentence, the promise says the function returns a natural number, which the type already says. The reviewer's response is not to reject the program but to ask what the hash is for: a map that relies on equal keys having equal hashes needs a clause about the relation between the hash and equality, and without that clause the map's own contract cannot be proved from the hash's.
+\end{example}
+
+\section{The open questions about review}
+
+The repository's open questions list is short, and several of its entries are about the subject of this chapter. Contract legibility is one. Another asks how to unify the mechanisms by which a statement says that a function may panic, fail to terminate or make system calls, so that a reviewer does not have to read three different shapes of clause for one promise. Another asks how to prove freedom from abort by stack and heap overflow, since the current semantics model the overflows but do not provide a mechanism to rule them out. Another asks about liveness and properties around timing and side channels, which the repository says it can state in part but cannot yet prove.
+
+A reviewer should read that list as the honest boundary of what a contract can say today. A promise that needs a resource bound, a liveness property or a timing guarantee is a promise that the language can partly state; the reviewer's sentence should say so. A contract that stays silent about a property a reader cares about is not wrong; it is a promise about less than the reader might assume. The list of open questions is where the language's authors say which silences they intend to fill.
+
+\section{A reviewer's checklist}
+
+The chapter ends with the checklist the book recommends, in the order a reviewer works. State the promise in one English sentence before opening the code. Read the top-level clause and every clause it names, and translate each back into the same sentence. List the cases the promise covers and check each one against the code: success, failure, empty, full, absent, error, non-termination, panic, IO. Read the definitions the clauses import, including type models and any alias. Look for the flags and attributes that change a promise: total, never-panics, unconfined, unproved, proved off, axioms. Try to break the promise by changing the body and confirm the build refuses. Finally, say what the contract does not promise, and write that sentence down.
+
+A reviewer who runs the checklist once per crate will find that the list becomes a habit within a week. The checker takes minutes to check the proof; the checklist takes an hour to check the promise, and it is the hour that decides whether the proof is about the right thing.
+
+\begin{withai}
+Ask the model to write the English sentence for each clause of a function's contract, without using the proof language's symbols. Then ask it which of the sentences it cannot defend, giving its reasons. A model that produces a sentence which merely restates the clause has not read the specification; a model that names a missing case has.
+\end{withai}
+
+\begin{alonebox}
+Pick a function from one of the repository's small programs and write its promise as a single English sentence, then write one input on which the promise is silent. The pair of sentences is a one-page review.
+\end{alonebox}
+
+\begin{takeaway}
+Specification review reads a contract as a promise about every input, checks the cases it covers, reads the definitions it names, and tries to break it by changing the body. The checker cannot do this part because it sees only the statement; the repository's open questions about legibility and about the limits of contracts mark the edge of what the statement can say, and a reviewer's sentence marks the edge of what it says.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:26.1} Why can the checker not decide whether a specification is the one the author meant?
+\item \label{ex:26.2} Read the larger definition and say what the ensures clause of the maximum function promises for equal arguments.
+\item \label{ex:26.3} Name four of the six questions a reviewer asks of a contract.
+\item \label{ex:26.4} What is the purpose of breaking the body of a proved function on purpose?
+\item \label{ex:26.5} What does the repository's open questions list say about proving freedom from stack and heap overflow?
+\end{exercises}

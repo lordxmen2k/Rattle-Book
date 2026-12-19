@@ -1,0 +1,109 @@
+\chapter{Reading a Specification}
+\label{ch:11}
+\chapterlead{A specification is a small library in AnTT, and reading it is a skill with its own grammar. This chapter teaches the few rules of AnTT that a reader needs, using the repository's own definition of the word larger for a contract about two bytes.}
+
+\section{The specification of a function}
+
+The running example of the book has a specification of one line. The file is \texttt{specs/Lib.antt} in the \texttt{separate} test program, and the line is the definition of \texttt{larger}.
+
+\rattlelisting{max-spec}
+
+A reader who has written an ordinary functional program can read the last line almost by sight. \texttt{larger x y} is the name applied to two arguments. The right-hand side calls \texttt{cond} on three arguments: a comparison \texttt{ltb x y}, then \texttt{y}, then \texttt{x}. The name \texttt{cond} is the conditional of the boolean library that the file imported, and the comparison is the less-than test on the natural numbers. Read aloud: if \texttt{x} is less than \texttt{y}, give \texttt{y}, otherwise give \texttt{x}.
+
+The line above the equation is the type. It says that \texttt{larger} has the type \texttt{ℕ} to \texttt{ℕ} to \texttt{ℕ}: a function that takes one natural number and returns a function that takes another natural number and returns one. A reader who knows that every function of two arguments in this language curries has the shape right. The word \texttt{abbrev} before \texttt{pub} says that the definition unfolds wherever it is used, including in proofs; the book returns to the meaning of that word in the next section.
+
+\begin{definition}[Specification file]\label{def:11-specfile}
+A \textbf{specification file}\idx{specification file} is a file in \texttt{specs/} that defines the words a crate's contracts use. It is written in AnTT, its definitions are usually marked \texttt{abbrev pub}, and it imports the names it uses with explicit \texttt{from} lines.
+\end{definition}
+
+\section{AnTT in the short form a beginner needs}
+
+AnTT is a dependent type theory with Agda-like syntax, and its primer is a long document written for a model that will write proofs. A reader of contracts needs a much smaller slice of the language. Five conventions carry almost all of it.
+
+The first is that functions are applied by adjacency and do not need parentheses. \texttt{larger x y} is the call of \texttt{larger} on two arguments, as the guide says; parentheses are used for grouping and for tuples. The second is that spaces matter around operators. The skill's table of habits to drop puts it directly: in AnTT, \texttt{a+b} is one name, and a literal list is written \texttt{[ 1, 2 ]} with spaces inside the brackets. A missing space is one of the commonest syntax errors a beginner meets.
+
+The third is that operators are ordinary names whose readable form contains a circle for each operand. The addition operator is written with two circles around a plus; an import that needs it names that form. A machine-facing reader of the listings in this book sees the name; a person writing an AnTT file will copy it from the skill's import block and not type it by hand. The fourth is that a binder is written in parentheses before a colon, as in \texttt{(n : ℕ)} or \texttt{(i : ℕ) → result ≡ Some i → ...}, and an implication is an arrow. The fifth is that the equality used in contracts is the path type, written with a triple bar; \texttt{refl} is its reflexivity, and the title of the guide's division clause uses it.
+
+\begin{definition}[Predule and imports]\label{def:11-prelude}
+The \textbf{prelude}\idx{prelude} is the collection of names that a clause or a proof can use without an import: the natural numbers, lists, equality, conjunction, disjunction, implication and the conditional. A specification file has no implicit prelude; it imports what it uses \sref{Contracts: the statement language}{Rattle, statements README}. A clause has the prelude, its arguments, \texttt{result}, \texttt{specs} and \texttt{types}.
+\end{definition}
+
+\section{Definitions are shut until opened}
+
+This is the one rule of AnTT that surprises every reader who comes from another proof assistant, and it is worth its own section. A definition in AnTT is opaque to its users by default: it does not compute for them, and a proof that needs to unfold it has to say so. The AnTT skill's section on the topic states the consequence: a definition does not compute for its users, not even in its own file, and a proof that \texttt{twice 2} equals \texttt{4} by reflexivity is refused until a line saying \texttt{unfolding twice} stands under the signature.
+
+The keyword \texttt{abbrev} is the exemption \sref{AnTT, the AnTT skill}{AnTT skill}. A definition marked \texttt{abbrev} unfolds everywhere, and the skill gives the reason to use it: for what a type must compute with, such as a function into \texttt{Type 0}, and for instances. A specification's ordinary words are almost always \texttt{abbrev pub}, because a contract must be able to see through them and a tactic must be able to unfold them. A definition that is left shut can still be used, but only through the lemmas proved about it, and the skill says that outside its own module it can be opened only if it is marked \texttt{unfoldable pub} or \texttt{abbrev pub}.
+
+The practical rule for a reader of specifications is therefore gentle. When a contract mentions a name, find its definition and look for \texttt{abbrev}. If the definition is an abbreviation, the contract means what the definition says, and a proof may reason about it directly. If it is shut, the contract is about an abstract object with properties proved in lemmas, and the reader should look for those lemmas rather than the body.
+
+\section{The two kinds of natural number}
+
+AnTT has two implementations of the natural numbers, and a beginner's specification must use the right one. The skill's table lays the pair side by side. The native numbers of \texttt{Prim.Native.Nat} are the ones for programs, arithmetic and large numerals; \texttt{omega} and \texttt{grind} do arithmetic on them; closed terms compute, so that a numeral expression is equal to its value by reflexivity; and it is the type that the prelude's \texttt{ℕ} names. The unary numbers of \texttt{std.Nat} are used by the types of the standard library that count in them; the arithmetic tactics do not apply; addition is stuck on the left; and large numerals are slow.
+
+The skill's advice is to prefer the native numbers, to match on \texttt{zero} and \texttt{suc n} in both, to write an index as \texttt{suc n} and never as \texttt{n + 1}, and to remember that subtraction stops at zero and that division by zero is zero. A reader who has wondered why a specification speaks of \texttt{suc} rather than a plus sign now has the reason: in the native numbers, \texttt{n + 1} and \texttt{suc n} are not equal by reflexivity, though \texttt{grind} can join them. The detail sounds pedantic and it is the source of many open goals that a beginner cannot see the reason for.
+
+\begin{example}[The word larger as a contract]\label{exm:11-larger}
+The contract of \texttt{max} says the result equals \texttt{larger x y}. Unfolding \texttt{larger} once gives the conditional on \texttt{ltb x y}: if the comparison holds, the larger is \texttt{y}, otherwise \texttt{x}. The proof's two branches in Chapter~\ref{ch:02} are exactly those two cases, and the tactic that closes each branch has only to match the branch's fact to the conditional's arm. A definition marked \texttt{abbrev} is what lets the blade fall.
+\end{example}
+
+\section{The shape of a contract's definition}
+
+Specifications for lists usually follow a pattern, and the repository's skill shows a small one. A predicate named \texttt{below} takes a limit and a list of natural numbers and returns the sub-list of elements below the limit. Its two equations are the recursive shape a reader should learn to recognise: a clause for the empty list gives the empty list, and a clause for a cons gives a conditional that either puts the head in a one-element list or drops it, appended to the recursive call on the tail. A specification written in that shape is easy to reason about by induction, because each equation matches a case of the list.
+
+The skill also gives the rule about the type of a predicate: a predicate's type ends in \texttt{Type 0}. A reader who sees a definition whose type ends in \texttt{Type 0} knows it is a proposition about values rather than a value; one whose type ends in a type such as \texttt{ℕ} or \texttt{List \texttt{ℕ}} is a function that computes. The two kinds can sit in the same file and are told apart by their types, which is one reason the type line above each equation is not decoration.
+
+\begin{definition}[Abbreviation]\label{def:11-abbrev}
+An \textbf{abbreviation}\idx{abbrev} is a definition marked \texttt{abbrev}, which unfolds wherever it is used, in contracts and in proofs. A definition without the mark is shut to its users unless they write an \texttt{unfolding} line, and is opened outside its module only by a mark or by lemmas.
+\end{definition}
+
+\begin{definition}[Unfolding]\label{def:11-unfold}
+\textbf{Unfolding}\idx{unfolding} is the operation of opening a shut definition for a proof. It is asked for by a line \texttt{unfolding name} under a signature, or by the term \texttt{unfold name in e} for a single term, and the commonest error from forgetting it says that a definition does not unfold there.
+\end{definition}
+
+\section{The vocabulary of lists in specifications}
+
+A beginner's first contracts are usually about a list, and the repository has a standard vocabulary for lists that a reader will meet on every page. The skill's import block names the families. From \texttt{native.List} come \texttt{length}, \texttt{get\_elem?}, \texttt{get\_or}, \texttt{set}, \texttt{elements}, \texttt{replicate} and \texttt{lengths}. From \texttt{std.List} come \texttt{Perm}, \texttt{append-nil}, \texttt{append\_assoc}, \texttt{map} and \texttt{reverse}. The names are imported explicitly because a specification file has no prelude, and the skill's comment says that unused imports are harmless, so the list is longer than any one file needs.
+
+A contract speaks of a list with these words. The length of a list is \texttt{length}. The element at an index is written \texttt{get\_elem? xs i $\equiv$ Some v}, which says that the list has \texttt{v} at \texttt{i}; a write to a list is \texttt{set xs i v}. The skill notes that a \texttt{Vec}'s indexing goes through the dereference step, whose \texttt{ensures} says the slice is the same list, which is why \texttt{get\_elem?} on the vector's model is the same statement as an index in the code. A list of bytes and a string are the same list of natural numbers, and a string's length is the length of its bytes.
+
+The lemmas about those functions are named after them, and a reader does not need to remember which file each lives in. The skill gives a search pattern: names follow Lean's, rewritten in snake case with a dash between two names, so \texttt{add\_comm} and \texttt{le\_refl} but \texttt{zero-add} and \texttt{length-append}. A lemma that states an equivalence is a pair whose first component is one direction. When a proof needs a lemma, the repository's advice is to search for it before proving it, and the skill's reference file lists those about lists, bits and floats.
+
+\begin{definition}[Permutation]\label{def:11-perm}
+\textbf{Permutation}\idx{permutation} is the relation, written \texttt{Perm} in \texttt{std.List}, that two lists have the same elements with the same multiplicities. Specifications about sorting and about swapping use it, because after a swap the list has changed but the permutation has not.
+\end{definition}
+
+\section{A recursive specification, and its lemma}
+
+The skill's example of a specification recurs on the list. \texttt{below} takes a limit, a list of natural numbers, and returns the sub-list of elements below the limit. The empty clause gives the empty list. The cons clause applies a conditional to the head, producing a one-element list when the head is below the limit and an empty list otherwise, and appends the recursive call on the tail. The type at the top ends in \texttt{Type 0}: it is a predicate of the function, not a value of the program.
+
+The skill adds a lemma about that specification, and the lemma is the pattern for a beginner. It says that filtering a concatenation gives the concatenation of the filters, and it is proved by two clauses: the empty list case is reflexivity, and the cons case uses a search tactic with the append lemma and the recursive call as facts. The skill's comment is the useful sentence: no tactic does induction, so the recursive call is listed as a fact, and the proof is by clauses. A specification whose equations match the shape of the list has a lemma whose proof matches the shape as well, and that is the reason to write a specification in this style.
+
+\begin{example}[Reading below and its lemma]\label{exm:11-below}
+The definition of \texttt{below} is a predicate on a list, and its lemma \texttt{below-append} says that filtering a concatenation is the concatenation of the filters. Both are marked \texttt{abbrev pub}, so every clause and every proof can look through the words. A contract that says a function returns \texttt{below limit items.now} is therefore a contract whose meaning is fully visible, and a caller can reason about the concatenation of two calls without opening any other file.
+\end{example}
+
+\section{What a reader of a contract should ask}
+
+The last section of this chapter is a checklist rather than a rule of syntax. A person reading a specification to decide whether it says what it seems to say should ask five questions. Does the definition unfold to what I would write in English? The word \texttt{larger} unfolding to a conditional is the easy case; a word whose definition is itself a call to another word needs one more step. Are the quantifiers where I think they are? A clause that begins with \texttt{(i : ℕ) →} says something about every index, and a clause about a particular bound says something weaker. Are the cases exhaustive? A word defined by two equations over a list covers the empty list and the cons; a contract that mentions only the empty list says nothing about the rest. Is the boundary value included? A clause with \texttt{<} leaves out the equality case, and the difference is where bugs live. And are the types the right ones? A natural number that can be any value, a byte that is bounded by 255, and an index whose width the crate has to say: each changes what the sentence means.
+
+The repository makes the same point from the other side when it warns that a contract can mislead. Its example is a pattern in a clause that binds a new variable and matches anything. A reader who asks the five questions of a clause will catch that kind of error before a proof ever starts. The next chapter reads the clauses that make up the rest of the language, and Chapter~\ref{ch:13} turns the reading back into English, which is the exercise the whole part is building towards.
+
+\begin{withai}
+Ask the model to read a specification file aloud as one or two English sentences, naming each word it had to unfold. Then ask which of the five questions in this chapter the definition fails. A model that reads the file by its structure rather than by its words is usually right about the syntax and often wrong about the meaning, which is why the second question is the one that matters.
+\end{withai}
+
+\begin{alonebox}
+Find a definition of three lines in any specification, and rewrite it in your own words without symbols. Then write the one input on which your reading and the formal definition would disagree, if any. The gap you find is the subject of Chapter~\ref{ch:13}.
+\end{alonebox}
+
+\begin{takeaway}
+A specification is an AnTT file whose words are usually abbreviations, whose imports are explicit, whose numbers are the native natural numbers, and whose definitions are shut until a mark or an unfolding opens them. Reading one means finding the definitions behind the names and asking whether they say what you meant.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:11.1} Why is the definition of \texttt{larger} marked \texttt{abbrev}, and what would go wrong if it were not?
+\item \label{ex:11.2} What is the difference between the two natural number types in AnTT, and which one does a contract use?
+\item \label{ex:11.3} Read the clause \texttt{(i : ℕ) → result $\equiv$ Some i → item\_at items.now i $\equiv$ Some key} as an English sentence.
+\item \label{ex:11.4} A definition does not unfold in a proof. Name the two ways to ask for it to unfold.
+\item \label{ex:11.5} Give one clause that would be true and too weak for a function returning the maximum of a list, and say which of the five questions exposes the weakness.
+\end{exercises}

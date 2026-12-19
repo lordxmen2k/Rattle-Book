@@ -1,0 +1,40 @@
+{
+ "seed_material": "Rattle: A Beginner's Book of Proofs|How to write software that proves it does what it says, alone or with an AI partner|Tico Internet LLC|2026 First Edition|10.5281/zenodo.25404420",
+ "seed_hex": "68f2bb5be373",
+ "seed_integer": 115391734735731,
+ "pool_size": 14,
+ "pool": [
+  "watercolour",
+  "Swiss",
+  "blueprint",
+  "holographic",
+  "vaporwave",
+  "minimalist geometric",
+  "retro sci-fi pulp",
+  "woodcut",
+  "isometric 3D",
+  "paper-cut layers",
+  "vintage NASA poster",
+  "cyberpunk neon",
+  "art deco",
+  "ink and line art"
+ ],
+ "draw_order": [
+  "ink and line art",
+  "minimalist geometric",
+  "blueprint",
+  "vintage NASA poster",
+  "vaporwave",
+  "watercolour",
+  "woodcut",
+  "isometric 3D",
+  "art deco",
+  "Swiss",
+  "holographic",
+  "cyberpunk neon",
+  "paper-cut layers",
+  "retro sci-fi pulp"
+ ],
+ "drawn_style": "ink and line art",
+ "plate": "procedural, drawn in TikZ inside source/cover_front.tex; no raster art, no generated image"
+}

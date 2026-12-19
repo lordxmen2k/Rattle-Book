@@ -1,0 +1,119 @@
+% =====================================================================
+%  Back cover — Rattle: A Beginner's Book of Proofs
+%  Same ground, same rules, same type as the front; ink and line art.
+% =====================================================================
+\documentclass{article}
+\usepackage[paperwidth=6in,paperheight=9in,margin=0pt]{geometry}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{microtype}
+\usetikzlibrary{calc}
+
+\newfontfamily\displayfont{Libertinus Serif Display}[
+  Path=../fonts/, Extension=.otf, UprightFont=LibertinusSerifDisplay-Regular]
+\setmainfont{Libertinus Serif}[Path=../fonts/, Extension=.otf,
+  UprightFont=LibertinusSerif-Regular, ItalicFont=LibertinusSerif-Italic,
+  BoldFont=LibertinusSerif-Bold]
+\setsansfont{Libertinus Sans}[Path=../fonts/, Extension=.otf,
+  UprightFont=LibertinusSans-Regular, ItalicFont=LibertinusSans-Italic,
+  BoldFont=LibertinusSans-Bold]
+\setmonofont{DejaVu Sans Mono}[Path=../fonts/, Extension=.ttf,
+  UprightFont=DejaVuSansMono, Scale=0.88]
+
+\input{identity.tex}
+
+\definecolor{paper}{HTML}{F8F6F1}
+\definecolor{ink}{HTML}{1B1B1F}
+\definecolor{faint}{HTML}{5E5E68}
+\definecolor{rust}{HTML}{B0492A}
+\definecolor{indigo}{HTML}{2B3E6B}
+\definecolor{seal}{HTML}{3F6B5E}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[paper] (current page.south west) rectangle (current page.north east);
+  \draw[ink, line width=1.1pt]
+    ($(current page.north west)+(0.42in,-0.40in)$) -- ($(current page.north east)+(-0.42in,-0.40in)$);
+  \draw[ink, line width=0.4pt]
+    ($(current page.north west)+(0.42in,-0.445in)$) -- ($(current page.north east)+(-0.42in,-0.445in)$);
+\end{tikzpicture}
+
+\vspace*{0.74in}
+\hspace{0.46in}\begin{minipage}{5.08in}
+
+{\sffamily\bfseries\fontsize{7.2}{9}\selectfont\addfontfeature{LetterSpace=12}%
+ \textcolor{rust}{A TEST IS A QUESTION SOMEBODY THOUGHT TO ASK}\par}
+
+\vspace{10pt}
+{\displayfont\fontsize{16.6}{20}\selectfont\color{ink}%
+ Rattle: A Beginner's Book of Proofs\par}
+\vspace{4pt}
+{\itshape\fontsize{11}{14}\selectfont\textcolor{seal}{How to write software that proves it does what it says, alone or with an AI partner}\par}
+
+\vspace{13pt}
+{\color{rust}\rule{1.7in}{1.5pt}}\par
+\vspace{11pt}
+
+{\fontsize{9.5}{13.2}\selectfont\color{ink}
+A test checks the inputs somebody remembered. A proof checks every input, and
+leaves a record a machine can reread. This book teaches the second from the
+first chapter, using Rattle, a research language from Anthropic whose contracts
+and proofs are written in its own proof assistant and whose compiler carries a
+contract down to the bytes of the executable.\par}
+
+\vspace{9pt}
+{\fontsize{9.5}{13.2}\selectfont\color{ink}
+It begins with a test that passed while the specification was too weak, then
+teaches the language at the pace of one small program, the clause language
+that never runs, the proof that is a record with one field per goal, and the
+loop that closes the rest. It then reads the repository's own programs and
+examples, sets up the model as a partner, audits a proof that was faked, and
+shows the only part a person must review: the specification. Every code
+listing is taken unaltered from the Rattle repository at a pinned commit.\par}
+
+\vspace{12pt}
+{\small\textcolor{faint}\itshape What it does, in seven parts\par}
+\vspace{5pt}
+{\fontsize{8.7}{11.8}\selectfont\color{ink}
+\textcolor{seal}{I}\quad Why a proof: a test that passed, what a proof is, Rattle in one page, the edge of the claim.\par
+\textcolor{seal}{II}\quad Before the proof: the Rust dialect, the verdict, operators, ownership, types and folders.\par
+\textcolor{seal}{III}\quad Contracts: the clause language, the one spec beneath the clauses, and saying it in English.\par
+\textcolor{seal}{IV}\quad Closing the proof: a record with one field per goal, holes and the loop, tactics and lemmas, by hand and the price of an axiom.\par
+\textcolor{seal}{V}\quad The examples: a vector and a queue, a counter and its lock, the first folder, five demonstrations at scale.\par
+\textcolor{seal}{VI}\quad The AI partner: two skills and one loop, setting the partner up, dividing the work, auditing a fake proof, reviewing the specification.\par
+\textcolor{seal}{VII}\quad Alone, and after: the same loop alone, a playbook, the trusted base, what is still missing and how to check a pinned book.\par}
+
+\vspace{12pt}
+{\small\textcolor{faint}\itshape What is in the back\par}
+\vspace{5pt}
+{\fontsize{8.7}{11.8}\selectfont\color{ink}
+A solution to every exercise, in the order the chapters stand; the repository's
+documents and the listings used, counted from the pinned snapshot; the sources,
+fifty-one of them, each in the ledger and cited where it supports a claim; a
+glossary; an index.\par}
+
+\end{minipage}
+
+% ---- the foot block, anchored to the page ------------------------------
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=south west, inner sep=0pt, align=left]
+    at ($(current page.south west)+(0.46in,0.55in)$) {%
+    \begin{minipage}{5.08in}
+      {\color{rust}\rule{5.08in}{1.2pt}}\par
+      \vspace{8pt}
+      {\sffamily\bfseries\fontsize{9}{11}\selectfont\addfontfeature{LetterSpace=4}%
+       \textcolor{ink}{GERALD ENRIQUE NELSON MC KENZIE}\par}
+      \vspace{5pt}
+      {\sffamily\fontsize{8}{10}\selectfont\textcolor{faint}{%
+       Tico Internet LLC \quad\textperiodcentered\quad \bookEdition \quad\textperiodcentered\quad
+       \texttt{DOI \bookDOI}}\par}
+      \vspace{3pt}
+      {\sffamily\fontsize{8}{10}\selectfont\textcolor{faint}{%
+       \texttt{\bookRepo}}\par}
+    \end{minipage}};
+\end{tikzpicture}
+\end{document}

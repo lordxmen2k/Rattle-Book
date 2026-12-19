@@ -1,0 +1,16 @@
+# build products
+*.aux
+*.idx
+*.ilg
+*.ind
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.synctex.gz
+source/_test_*
+source/.wordcount
+preview/*.png
+
+# the built book is committed: output/Rattle-A-Beginners-Book-of-Proofs.pdf

@@ -1,0 +1,19 @@
+\begin{solution}{ex:27.1}
+The ideas are: the library is ordinary Rattle except for two files of intermediate-representation operations; unsafe code states what it owns; an allocator lends each block and issues one right to free it, for that address, size and alignment, with privacy keeping rights unforgeable; and the heap is ordinary code with a proof. The third is the one about privacy: nobody can forge a right as long as the implementation keeps its ledger hidden, though the document adds the honest qualifier about a constant arena.
+\end{solution}
+
+\begin{solution}{ex:27.2}
+The boundary is the list of what a library's proofs cover and what they leave unproved, stated by the library's own document. A reader needs it because a proof that rests on a function with no contract does not exist, and a contract that says less than the reader assumes gives a weaker guarantee; the boundary names which methods have no contracts and which have limited ones.
+\end{solution}
+
+\begin{solution}{ex:27.3}
+A contract sees nothing of what a cell, a reference cell or a once-cell holds, even while it is owned. The keyed cell is the version whose content a contract can see as a key, and it has only a constructor, a replace and a take.
+\end{solution}
+
+\begin{solution}{ex:27.4}
+Because the output names one goal with its facts and the paste that fits it; reading three at once loses the facts of each. The skill says to answer one goal at a time, and a person reading the output has the same limit, so the first goal is the one to read.
+\end{solution}
+
+\begin{solution}{ex:27.5}
+The page per function records the goal names, the missing facts and the edits that closed them. It resembles the report the skill asks a model to produce, which a reviewer reads: the specification changes, the axioms and the flags.
+\end{solution}

@@ -1,0 +1,123 @@
+\chapter{What the Verdict Says}
+\label{ch:06}
+\chapterlead{A verdict is a precise sentence: the compiler accepted the proofs, or it did not, and it lists the axioms it used. This chapter teaches a beginner to read that sentence and to distrust the word proved until the contract is read.}
+
+\section{The word on the box}
+
+A build of a proved crate produces an executable, a verdict and a list of axioms. The reference explains the mechanics: \texttt{NAME.verdict} is the verified executable, a copy of it is left in the Bazel output folder, and both belong to the last successful build and can stay there after a build that fails \sref{Rattle reference}{Rattle, reference}. The ground truth is Bazel's exit status, not the presence of a file. A proved build that passes usually prints nothing; its verdict prints any axioms and notes on unusual options.
+
+The sentence a beginner should be able to read is therefore short. The build exited zero, so every obligation that the compiler generated was discharged by a term the checker accepted. The build printed no axioms, so the program used none of the facts that have to be assumed. The executable exists. Those three facts are a verdict. Everything else a reader might want to know about the program is a question about the contract and the specification.
+
+\begin{definition}[Verdict]\label{def:06-verdict}
+A \textbf{verdict}\idx{verdict} is the compiler's statement that a program's proofs checked, together with the executable and the list of axioms the proof used. It says that the program meets the contracts its author wrote, on the trusting assumptions listed in the threat model. It is not a grade, a test report or a statement that the program does what the author meant.
+\end{definition}
+
+\section{What main's contract claims}
+
+The contract that matters most is the one on \texttt{main}, because it is the promise the executable makes to the world. The programs README devotes a section to reading it, and the section is short enough to reproduce. The clauses are familiar from Chapter~\ref{ch:10}, but the marks are peculiar to \texttt{main} and to a crate: a mark on the crate sets a default, and the \texttt{main} can cancel it with its own \texttt{\#[partial]}.
+
+\begin{snapshotbox}
+The repository's own reading of \texttt{main}'s contract is the best starting point for a beginner, because it states the four cases in the order in which a reader will meet them.
+\rattlelisting{programs-claims}
+\end{snapshotbox}
+
+Read the four bullets in order. An \texttt{ensures} holds if the program returns or exits. With no mark, the program may still panic or run forever. A \texttt{\#[never\_panics]} rules out panic, and a \texttt{\#[total]} also says the program ends; a crate's mark counts too. A program with no \texttt{io} clause makes no system call, unless it has no clause at all and its crate is in the dialect. And an \texttt{\#[unconfined]} \texttt{main} claims nothing about its IO or its status.
+
+The last bullet is the one a beginner will meet first in practice, because a program that prints has to be unconfined. It follows that a \texttt{main} that prints cannot carry an \texttt{ensures}: it claims nothing. This is not a defect; it is what the repository means by making a claim about input and output. A program that wants a claim about what it prints either puts the claim on a function it calls or uses the \texttt{io} clauses that the capacity section of the standard library describes. The token of that subject is \texttt{cat}, a program whose contract is about input and output for a run that may never end.
+
+\begin{example}[A claim about nothing]\label{exm:06-unconfined}
+A program whose \texttt{main} is marked \texttt{\#[unconfined]} and carries no \texttt{ensures} has a verdict, and the verdict says that its memory is handled safely. It does not say the program ends, prints a particular string or returns a particular status. A reader who wants a claim about the program's output has to write one, in a clause the compiler can lift, and the guide's chapter on contracts is where that starts.
+\end{example}
+
+\section{The claims the programs do not make}
+
+The same README carries a second list, longer and more useful: what the claims do not say. A beginner who reads only this list will already have a good sense of what verification does not do \sref{The programs}{Rattle, tests/programs/README.md}.
+
+\begin{snapshotbox}
+The repository's list of limits is written for the author of a program. It is the most practical page in the tests folder, and it rewards a second reading alongside Chapter~\ref{ch:04}.
+\rattlelisting{programs-limits}
+\end{snapshotbox}
+
+Take the entries a few at a time. Nothing is claimed, not even memory safety, once a program opens a special file such as \texttt{/proc/self/mem} or most devices; no proof checks this, and any path can be a link to one, so a program that takes paths from others needs a sandbox. Any program may abort for lack of heap, stack or room for its tables, or for a type that is too large or nests too deeply, so even an executable that aborts at once meets the backend's theorem. A claim with no \texttt{io} clause is about one status, and a \texttt{main} that just returns it would do.
+
+Then there are the limits that read like confessions from the authors of the test programs: \texttt{queue}, \texttt{solve}, \texttt{cat}, \texttt{cp}, \texttt{reopen}, \texttt{replace}, \texttt{save} and \texttt{printers} are not proved to make progress, so a program that hangs meets their claims. A \texttt{cp} that has emptied its target hangs, and its contract is still met. A claim that only lists which calls a program may make is met by a \texttt{main} that does nothing and exits zero. And a freed block is still memory in MIR; only the contracts rule out a use after free.
+
+The lesson is not that the claims are bad. Each is a precise statement of what the author chose to prove, and the list says what was left out. A reader who wants a stronger claim knows where to add it, and a reader who is relying on a test program to behave like a product has been told not to.
+
+\section{The variants that must not prove}
+
+A proof that closes proves that a contract holds. A proof that the contract is strong enough needs the opposite kind of evidence: an edit that breaks the body must make the build fail. The repository builds that practice into its test folder. Each program is ordinary source, and most have variants that must not prove; a script checks that each fails for its own reason, and usually that a harmless edit in the same place still proves.
+
+\rattlelisting{programs-variants}
+
+The habit the repository is teaching is worth naming. To check a contract, break the code on purpose in the way the contract forbids, and confirm that the build refuses. Then make a harmless edit and confirm that the build still passes, which shows that the refusal was about the contract and not about a typo. A contract that still proves after the body has been broken is a contract that says too little. The skill's instruction to a model is the same habit in a sentence: never get a pass by weakening a contract; if a claim cannot be proved, say which goal is open and why.
+
+\section{The verdict on a program that panics}
+
+It is worth returning to the six programs of Chapter~\ref{ch:01} now that the vocabulary is in place. Each of \texttt{bowling\_night}, \texttt{dungeon\_crawl}, \texttt{grocery\_receipt}, \texttt{matrix\_product}, \texttt{meter\_ring\_buffer} and \texttt{weekly\_timesheet} receives a verdict, and each ends in a panic. The repository states both facts, and there is no contradiction between them.
+
+A panic is a defined behaviour. The program reaches a point where the library's contract says a value cannot be used, and the runtime stops the process with a signal. Nothing became undefined; no memory was read that should not have been. The verdict promised safety and the safety held right up to the moment the program gave up. A reader who wanted a promise about termination, or about the printed output, has to ask for those clauses and prove them.
+
+The first programs are therefore a useful first audience for the book's central distinction. They were written in the dialect, they were checked, and six of them stopped. The contract that would have caught the stop is a clause like \texttt{\#[never\_panics]}, and the proof would have been a set of obligations about arithmetic and indices. The remainder of Part II shows where those obligations come from.
+
+\section{Axioms beside the verdict}
+
+A verdict carries a second page that a beginner is likely to ignore. The reference says that a proved binary says whose foreign contracts it takes as axioms, and that each path names a crate, a function or a module; verifying a program prints each axiom with its type and the definitions it relies on, and writes the list beside the executable with \texttt{.axioms} after its name \sref{Calling C and Rust}{Rattle, ffi README}. The list is the price of calling code that was not verified with the same rules.
+
+The threat model states the consequence in one sentence: one false axiom voids every guarantee, including memory safety. So the habit is simple. A program with no foreign calls should have an empty list. A program with foreign calls should be read with the list in hand, because the list is a short summary of everything the proof assumed about the outside world. A reader who has never called C or Rust in Rattle should still learn where the list lives, because Part VI will ask them to review a build and the axioms are part of what has to be read.
+
+\begin{definition}[Axiom]\label{def:06-axiom}
+An \textbf{axiom}\idx{axiom} is a fact that a proof may assume without proof. In Rattle the typical axiom is the contract of a foreign function in an \texttt{extern} block, and a crate may also opt into axioms such as excluded middle and choice in its build rule. Verifying a program prints every axiom it used.
+\end{definition}
+
+\section{The mark whose clause is stronger}
+
+The three marks of Chapter~\ref{ch:12} are not equally strong, and a beginner's first question about a contract is usually which mark to put on \texttt{main}. The word \emph{total}\idx{total} says that the function does not panic and ends if no thread is starved; because a system call may block, total code does no input or output. The word \emph{unconfined}\idx{unconfined} says that the function may exit and do any input or output, which is what a printing \texttt{main} needs. Between them sits the dialect's default, which is unconfined for a crate in the dialect.
+
+The repository's programs show the consequence in the shape of their \texttt{main}. A program that only computes has a total \texttt{main} that returns a byte and an \texttt{ensures} clause; its exit status is the claimed result. A program that prints has an unconfined \texttt{main} and no \texttt{ensures}; its verdict is about memory. A program that reads and writes has a contract about its calls, written in the \texttt{io} clauses of the standard library, and the README lists whether it is proved to make progress. None of these shapes is better than another; each is what the program asked for.
+
+\begin{example}[Three mains, three claims]\label{exm:06-three}
+A program that sums a fixed tree has a total \texttt{main} returning a byte, with an \texttt{ensures} that says the byte is 33. A program that prints a line has an unconfined \texttt{main} and no \texttt{ensures}. A program that echoes its input has an \texttt{io} contract and a claim about its status. A reader who asks "what is this program proved to do" is asking which of the three shapes its \texttt{main} has.
+\end{example}
+
+\section{What a stronger claim looks like}
+
+The verdict's sentence grows longer when the program asks for more. Three marks change what is claimed about termination and panic. A function marked \texttt{\#[never\_panics]} promises that it does not panic. A function marked \texttt{\#[total]} promises that too, and adds that it ends if no thread is starved; a system call may block, so total code does no input or output. A function marked \texttt{\#[unconfined]} may exit and do any input or output, and a \texttt{main} carrying that mark can promise nothing.
+
+Between those marks and no claim at all sits the ordinary contract: \texttt{requires} for what a caller must prove, \texttt{ensures} for what the function returns, and the named variants for locks, input and output, and cancellation. The guide prints the whole table, and the book reads its clauses one by one in Chapter~\ref{ch:12}. For this chapter the point is what a stronger claim looks like from the outside. A \texttt{main} that returns a byte and carries \texttt{ensures \{ result $\equiv$ 33 \}} has a contract a reader can test against a run: the exit status should be thirty-three. The repository's own \texttt{vec} application has such a contract, on a tree-building program whose final sum is fixed by the code.
+
+A claim about printing is harder, and the repository's \texttt{cat} program is the place to see one. It has a contract about input and output for a run that may never end, and the README lists it among the programs that are not proved to make progress. The lesson is that a stronger claim is not free: the author has to say what the program may do, the compiler has to lift it, and the proof has to establish it. A beginner should choose the smallest stronger claim that the program needs and refuse the temptation to write a grand one that cannot be proved.
+
+\section{The exit status and the quiet build}
+
+Two practical facts close this chapter. The first is that a passing proved build is quiet. The repository says that the build prints nothing about its proofs except any axioms, and a note on unusual options such as changed limits or a small stack. A reader who expects a green tick and a summary will learn to read silence as the success message and the exit status as the witness.
+
+The second is that \texttt{.dev} builds give no verdict. The working command rechecks only what changed and prints the open goals, which is what a reader wants while editing. The finishing line is an ordinary build, whose exit status zero is the only thing that says the proofs checked. A script that tests the existence of the executable is testing the wrong thing, because the last successful build's executable can remain in place after a failed rebuild. The reference says this directly: go by Bazel's exit status, and not by whether the files exist.
+
+\begin{example}[A verdict read three ways]\label{exm:06-exit}
+A reader sees a build that exits zero, prints nothing, and leaves a program that returns thirty-three. The reading is: every obligation generated from the three clauses checked; no axiom was used; and the program's exit status is claimed to be thirty-three because the contract says so. If the program later prints a message, a different chapter applies: an unconfined \texttt{main} that prints claims nothing, and the presence of a message on standard output is outside the verdict.
+\end{example}
+
+\begin{warning}
+"Do not rely on a passing build to mean the program is finished. The build means the proof checked; the claim the proof checked is the contract; the contract is a sentence somebody wrote, and this book's later chapters are about reading it."
+\end{warning}
+
+\begin{withai}
+Ask the model to read a program's contracts and list, in two columns, what the verdict promises and what it does not. Then give it one of the programs from the README's list of claims that do not say much and ask it to propose a stronger clause that would be provable. A model that can do both is ready for Part III; one that equates the verdict with correctness needs Chapter~\ref{ch:26} first.
+\end{withai}
+
+\begin{alonebox}
+Choose a function you have written and phrase its contract, then write the break-it test: one change to the body that the contract forbids. If the contract would still pass after that change, strengthen the contract until it fails. This is the exercise the repository's variants perform.
+\end{alonebox}
+
+\begin{takeaway}
+A verdict is the compiler's sentence that the proofs checked, with the axioms listed beside it and the exit status as its witness. It is about the contract, not about the program's purpose. Read the contract, and break the body to see that the contract notices.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:06.1} What three things does a passing proved build tell you, and what does the exit status add?
+\item \label{ex:06.2} Why can a \texttt{main} that prints not carry an \texttt{ensures}? Which mark makes that true?
+\item \label{ex:06.3} Pick one entry of the README's list of what the claims do not say, and explain how a program could satisfy its contract while failing the property a user would expect.
+\item \label{ex:06.4} Describe the break-it test for a contract that says the result is the length of a list. What edit of the body should make the build fail?
+\item \label{ex:06.5} A program panics and still has a verdict. Explain why the repository does not consider the verdict false.
+\end{exercises}

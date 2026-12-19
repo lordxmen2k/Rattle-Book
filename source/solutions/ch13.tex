@@ -1,0 +1,19 @@
+\begin{solution}{ex:13.1}
+The precondition, from \texttt{requires}; the result, from \texttt{ensures} with \texttt{result}; the change to a borrowed argument, from a clause over \texttt{old} and \texttt{new}; and the stopping behaviour, from the marks and the conditional clauses about ending and panicking.
+\end{solution}
+
+\begin{solution}{ex:13.2}
+Given an index less than the vector's old length, the function lends a mutable reference to the element at that index, and when the borrow ends the vector equals the old vector with that element replaced by whatever the reference ended as.
+\end{solution}
+
+\begin{solution}{ex:13.3}
+The name describes the case but not the whole claim. The clause also says that the old vector was empty and that the new vector is empty, so the reviewer checks that the empty case leaves no state change and that the result is \texttt{None}.
+\end{solution}
+
+\begin{solution}{ex:13.4}
+At the top of each turn, the total accumulated so far plus the sum of the children from the current index onward equals the sum of the tree. On each turn, the number of children after the current index decreases by one.
+\end{solution}
+
+\begin{solution}{ex:13.5}
+A function that returns \texttt{Some 0} whenever the list is not empty satisfies "if the result is \texttt{Some i}, the result is the index of the key" under the loose reading, because the reading never mentions the key. It fails the written clause whenever the element at index 0 is not the key.
+\end{solution}

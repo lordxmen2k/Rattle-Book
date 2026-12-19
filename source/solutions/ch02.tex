@@ -1,0 +1,19 @@
+\begin{solution}{ex:02.1}
+For every pair of bytes \texttt{x} and \texttt{y}, the value that \texttt{max} returns is the larger of the two. The body returns \texttt{y} when \texttt{x < y} and \texttt{x} otherwise, so the proof has to show that in each branch the returned value equals that larger number.
+\end{solution}
+
+\begin{solution}{ex:02.2}
+The field is \texttt{returns}. The contract has one \texttt{ensures} clause and no \texttt{requires}, so the record of obligations has one field. A function with more clauses, or an operation that could overflow, generates more fields.
+\end{solution}
+
+\begin{solution}{ex:02.3}
+It says nothing about how long the function takes or how much memory it uses, and nothing about side channels; the threat model states this. It says nothing about the machine or the operating system except through a model whose match is tested, as the threat model and the refinement notes state. It says nothing about whether the contract expresses what the author wanted; the threat model's advice to review the contracts states this.
+\end{solution}
+
+\begin{solution}{ex:02.4}
+Yes, provided the contract is the one the repository states, because the obligation was generated from that contract and the checker accepted a term of the obligation's type. What the answer rests on is the trust in the checker and the front end; the fact that a model wrote the term does not weaken the check. Checker acceptance is the definition of a proof here.
+\end{solution}
+
+\begin{solution}{ex:02.5}
+A contract such as \texttt{ensures result ≡ x ⊎ result ≡ y} (the result is one of the arguments) is true of \texttt{max} and is too weak: a function that always returned \texttt{x} would satisfy it. A proof of the weak contract shows the code keeps the weak promise, and says nothing about the stronger promise that the larger value is returned.
+\end{solution}

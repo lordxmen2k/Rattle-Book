@@ -1,0 +1,103 @@
+\chapter{The Default Tactic, Lemmas, and prove!}
+\label{ch:16}
+\chapterlead{A tactic in AnTT is a term, not a script. This chapter reads the tactics the repository teaches a model to use, the lemmas that carry an induction, and the one-line request that makes a shared fact available to every later goal.}
+
+\section{Six commands and one idea}
+
+The primer teaches the proof assistant in a way that a beginner can follow: a proof is a term, and a hole is a place where the checker will tell you the context and the goal. The five commands of the primer are the vocabulary for asking questions about a term.
+
+\rattlelisting{primer-five}
+
+The idea behind all five commands is the same. A term's type is checked by a small kernel; a hole makes the checker report what type the hole must have and what names are in scope; a question such as \texttt{antt info} asks what stands at a position, whether that is a hole's goal or a name's type. There are no tactic scripts in AnTT, and the primer says so in its opening lines: \texttt{rw}, \texttt{simp}, \texttt{omega} and \texttt{grind} are terms that stand where a proof is expected \sref{AnTT: a primer for an agent that writes proofs}{AnTT, primer}. A person coming from a proof assistant whose proofs are scripts should drop the picture of a state being mutated; here a tactic takes its goal and context as arguments and returns a term.
+
+\begin{definition}[Tactic]\label{def:16-tactic}
+A \textbf{tactic}\idx{tactic} is an AnTT term that constructs a proof of a goal from its expected type and the names in scope. Tactics such as \texttt{omega}, \texttt{grind}, \texttt{grind\_qf}, \texttt{rw} and \texttt{simp} are ordinary terms; there is no mutable goal state, and the kernel checks the term a tactic produced.
+\end{definition}
+
+\section{The default tactic, and what it is for}
+
+The default tactic is one line in the crate's proof library. The guide's line is a line of the shared library's lemmas; the skill says that a line naming \texttt{auto} is the same as a rule set containing only that tactic, and that a crate needing more writes the set out as a tuple. Every open goal that the author has not answered is tried by the default tactic; a goal it closes needs no field in the proof file beyond those the obligation record leaves.
+
+\begin{definition}[Rule set]\label{def:16-ruleset}
+A \textbf{rule set}\idx{rule set} is a named tuple of tactics and lemmas that the proof generator tries in order. The default tactic is the rule set the compiler uses for every goal the author has not answered; a lemma added to the set must be public and must stand above the line that defines the set.
+\end{definition}
+
+The rule set is also where a reader can see what a crate's proof relies on. A crate whose default tactic is just the search tactic will answer only the routine goals; a crate whose set names a handful of lemmas expects the search to need those facts. The skill's advice to a model is to add a lemma to the set only when the same fact is needed in more than one place, and to answer a single goal directly otherwise. A habit of adding every fact to the default tactic makes the proof slower and hides which goal needed what.
+
+\section{Lemmas, by clauses and by recursion}
+
+A lemma in AnTT is a definition whose type is a proposition. The skill's example is a fact about the filtering specification of Chapter~\ref{ch:11}, and the proof has two clauses because the list has two constructors. The empty case is reflexivity. The cons case searches with the append lemma and the recursive call as facts. The two lines of the proof are the induction, and the skill's remark is the key: no tactic does induction, so the recursive call is listed as a fact, and the proof is by clauses.
+
+\rattlelisting{antt-worked}
+
+The worked file of the AnTT skill is the longer version of the same idea. Its first lines bring the natural numbers, booleans, lists, logic and paths into scope. It defines a tree as a data type with a leaf and a node, then a size by clauses, a mirror by clauses, and a theorem that mirroring twice returns the original: the leaf case is reflexivity, and the node case rewrites with the two recursive calls. Then it proves that size is unchanged by mirroring, with the recursive calls as facts to the arithmetic tactic; it defines a function that sums a list by an eliminator; and it proves that summing an appended list is the sum of the sums. The file ends with a record whose fields are two numbers and a proof that the first is at most the second, and a hole that shows what a rewrite leaves.
+
+A beginner should read that file as a dictionary rather than as an exercise. Each block introduces one construct: the clauses of a function, the unfolding of a definition, induction by clauses, a record with a proof field, an existential pair, an arithmetic search, a helper with a where clause, and a hole. The annotations in the file name the construct each block teaches, and the repository's tests check that the file's snippets and names are as they are shown.
+
+\section{The tactics a Rattle proof uses}
+
+The AnTT skill's table of tactics is the one to copy beside the tree file. \texttt{omega} decides order or equation of native numbers, linear or after multiplying out. \texttt{grind} handles numbers with equations, functions, cases, percentages and products, with lemmas listed bare. \texttt{grind\_qf} is the search for code that branches on booleans, enums or options, under an unfolding, with lemmas given their arguments. \texttt{cc} closes an equality from equations and from constructors that are apart or injective. \texttt{rw} rewrites once or until nothing fits, and \texttt{simp} does the same with a list of lemmas. \texttt{search} applies lemmas backward and builds a record of easy facts. \texttt{grw} rewrites under a less-or-equal. \texttt{first\_of} tries several calls in order.
+
+The skill's advice is to try \texttt{omega}, then \texttt{grind}, before a proof by hand, and to remember that a tactic reads the hypotheses in scope unless it is wrapped in \texttt{only}. A tactic's refusal message is also a message: when the goal does not follow, the tactic prints values that break it, and those values are where a missing fact shows. The skill adds that a call takes a list of lemmas as its argument, and that a call placed as an argument to another function is wrapped in parentheses.
+
+\begin{example}[Choosing a tactic for three goals]\label{exm:16-three}
+A goal that says one natural number is at most another given two bounds is for \texttt{omega}. A goal that branches on whether a comparison held is for \texttt{grind\_qf}, under an unfolding of the specification. A goal that says two lists constructed the same way are equal is for \texttt{cc}. A beginner can make this choice in seconds after a week of reading, and can always fall back on the default tactic and let the set try.
+\end{example}
+
+\section{prove! and the shared fact}
+
+A function body may contain a line \texttt{prove! \{ P \};}, and the guide explains what it adds: a goal named \texttt{prove}, which later goals can use as \texttt{known.prove}. The fact never runs and is not part of the function's contract. Its use is a bound that several operations in the body need, such as the bound on a sum in the guide's example, and the guide's listing shows the line in place.
+
+\rattlelisting{guide-default}
+
+The reference's warning about hints is the one to keep: a \texttt{prove!} is in no statement, so a caller cannot see it and cannot rely on it. A person who has a fact that a caller does need should put it in the function's \texttt{ensures} or in the type's invariant, not in a \texttt{prove!}. The hint is for the body's convenience, and the skill's rule about not weakening a contract is the same rule seen from the other side: the facts a caller relies on are in the contract, and the facts a body uses are its own business.
+
+\section{When the tactic stops at its own limit}
+
+The proof assistant has a step budget of fifty million steps for each declaration, and the skill says what a \texttt{ResourceLimit} means: it says nothing against the text. The skill's numbered advice is a checklist: if the refusal shows a metavariable, write that argument; read the two types being compared and prove their equality as a lemma at variables if they should be equal; shorten the \texttt{unfolding} line and move long helpers to the top level; give the tactic less by writing \texttt{only} or by passing lemmas with their arguments; and raise the step limit only if the cost grows in proportion to the input, because raising it rechecks the imports. A separate budget for a single call can be set by \texttt{steps n} at the end of the call, which may only raise it.
+
+A reader of the repository's large proofs will meet this limit, because the proof of a ray tracer or a zlib has declarations that search over many cases. The right response at a limit is the same as at any other refusal: reduce what the tactic is asked to do, and state the intermediate fact once so that the next goal can cite it by name.
+
+\section{Common errors in the proof file}
+
+The skill's table of common errors is the best index a beginner can have, and three rows of it are worth repeating in the book. A \texttt{TypeMismatch} at a native \texttt{n + 1} or \texttt{n + 0} asks for \texttt{omega}, or for the unary clauses of the numerals. An \texttt{unsolved} metavariable asks for the argument it names, written with the argument's name, or for the term that the underscore stands for. A \texttt{RewriteNoOccurrence} says to look at the goal with a hole, reorder the list, give the arguments, or unfold. The table's rows for \texttt{Scope}, \texttt{MissingCases}, \texttt{NotStructural} and \texttt{NotAConstructor} cover the rest of a beginner's first day.
+
+The skill also names the slips that a checker may accept with another meaning, and those are the ones a reviewer should fear. A pattern name that is not a constructor in scope binds a variable and matches everything: a typo, a constructor not imported, or a defined constant can turn a case into a catch-all. An \texttt{elim} does not refine the goal. A reused variable in a nested case hides an outer value. A product of three types is one triple. And a search tactic may make up data, so witnesses should be written out. None of these produces a refusal; all of them produce a proof of something else.
+
+\begin{definition}[Unfolding and abbreviations in proofs]\label{def:16-unfold}
+An \textbf{unfolding} line under a signature opens the definitions named there for the proof's body. An \textbf{abbreviation} opens without a line. A shut definition is compared by its arguments, which is cheap and lets metavariables be solved, so the skill's advice is to open little.
+\end{definition}
+
+\section{Reading the rule set of a real crate}
+
+A reader who opens the proof library of one of the repository's test crates sees the same three parts every time: a line that imports the shared auto tactic, a line that sets the default tactic, and a list of lemmas above it. The guide's crate shows the minimal form, and the skill's note on \texttt{pub} rules explains the rest: the tactic can only use lemmas that are public and that stand above the line which names the set, so a lemma written after the line exists for the compiler and not for the search.
+
+The lemmas above the line are worth reading as a document, because they are the crate's own account of what its proofs needed. A lemma about appending lists is there because a loop moves items from one slice to another; a lemma about the length of a filtered list is there because a program counts matches; a lemma about a hash is there because a dictionary relies on it. The repository's reference says the library does not contain every fact, and the skill says what to do about a missing one: state it and prove it. A reader who has written two such lemmas has met the whole of the language's proof practice: induction by clauses, a search tactic, and the rule set as the place where a fact becomes a rule.
+
+An axiom\idx{axiom} is the other way a fact enters a proof, and the guide says plainly what it costs: it is a claim the compiler does not check, printed into a verdict file so that a reader can see it, and asked for with a rule attribute on the function that needs it. A project that adds an axiom has moved the proof's foundation from the checker's rules to a person's sentence, and the repository's threat model counts every axiom as part of what a reader has to review. A beginner should write no axioms at all, and should read every axiom in a crate as a question put to the reviewer.
+
+The skill's last advice about a rule set is about size: keep it small enough that a reader can list it in one line, and let the default tactic be the only thing that tries a lemma. A set of thirty lemmas is fast and unreadable; a set of four and a well-named intermediate fact is slower by seconds and the account of the proof a person can check. The point of the proof is not the speed of the search.
+
+\begin{warning}
+A tactic that closes a goal proves the goal, not the specification. The slips in the skill's list of accepted mistakes show a proof that checks while saying something other than the author meant. A reviewer reads the clauses and the definitions; the checker reads the term. The two readings happen in different people's heads, and the work of this book is to put them in the same one.
+\end{warning}
+
+\begin{withai}
+Ask the model to explain, for a proof file it has just written, which goals the default tactic closed and which it answered by hand, and why. Then ask it to point at every lemma it added to the rule set and say which two goals needed it. A model that cannot account for its own lemmas has written a proof that no person can maintain.
+\end{withai}
+
+\begin{alonebox}
+Prove the lemma about filtering and concatenation by hand, with the two clauses and the facts each uses. Then prove the same fact with the tactics the skill names, and compare which version you would trust in a year. The comparison is the chapter.
+\end{alonebox}
+
+\begin{takeaway}
+A tactic is an AnTT term; the default tactic is a rule set in the crate's proof library; lemmas are proved by clauses with the recursive call as a fact; \texttt{prove!} adds a goal named \texttt{prove} for the body's later goals only; and a refusal from a limit says nothing against the text. The danger is not the goal that stays open but the proof that checks with another meaning.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:16.1} What is a tactic in AnTT, and how does it differ from a tactic in a proof assistant you may know?
+\item \label{ex:16.2} What does a lemma added to the default rule set have to be, and where must it stand?
+\item \label{ex:16.3} What does \texttt{prove!} add, and why must a caller not rely on it?
+\item \label{ex:16.4} Name the tactic you would try for each of the three goals of Chapter~\ref{ch:16}'s example, and say why.
+\item \label{ex:16.5} A proof checks, but the pattern in a clause has a typo making it match everything. What kind of error is this, and how would a reviewer catch it?
+\end{exercises}

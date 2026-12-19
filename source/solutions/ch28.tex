@@ -1,0 +1,19 @@
+\begin{solution}{ex:28.1}
+A slice is one function with its contract, invariants and proof, or one loop inside a function with its invariant and measure. A slice is finished when the development build exits zero for it and the ordinary build of the whole crate still exits zero.
+\end{solution}
+
+\begin{solution}{ex:28.2}
+Because the contracts name definitions in the specification library; a missing definition leaves a goal whose statement cannot be read. Writing the library first means every clause has its vocabulary before the code is written.
+\end{solution}
+
+\begin{solution}{ex:28.3}
+Any three of: replace iterator chains, closures that capture a mutable reference, dynamic trait objects, cells and match guards with a loop, a generic, a mutable reference or a plain arm; replace raw pointers with indices, slice splitting, lane operations, a slot or the library's collections; move printing out of a proved function into an unconfined main's callee; put a clause on a trait's ghost member rather than on an implementation.
+\end{solution}
+
+\begin{solution}{ex:28.4}
+It says nothing about the goal; it says the search was too large. The response is to cut the goal into typed steps, each with just its facts, to pass lemmas with their arguments, or to add an intermediate fact once.
+\end{solution}
+
+\begin{solution}{ex:28.5}
+The ordinary build exits zero and the tests pass; the top-level contract in English is the sentence the project started from; the report of changed specifications, axioms and flags is empty or explained; and the negative tests are refused by the build.
+\end{solution}

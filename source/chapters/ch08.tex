@@ -1,0 +1,111 @@
+\chapter{Ownership, Linearity, and Use Once}
+\label{ch:08}
+\chapterlead{Rattle's safety rests on an old idea: a value has one owner. This chapter reads the three kinds of type that follow from it, the traits that tell a contract what a value owns, and the rule that a linear value must be used exactly once.}
+
+\section{One owner, many readers}
+
+The reference opens with the arrangement that the rest of the language depends on \sref{Rattle reference}{Rattle, reference}: each value has one owner, who can lend it to many readers with \texttt{\&} or to one writer with \texttt{\&mut}. The language has structs, enums, pattern matching, generics, traits, closures and \texttt{async}, and none of those features changes the rule. A value is moved to a new owner, borrowed for a while, or consumed. If a borrow is still alive when the owner is used, the borrow checker refuses the program before any proof is attempted.
+
+The \emph{borrow checker}\idx{borrow checker} is not trusted in Rattle. Its answer is an input to the derivation, and the derivation is checked by AnTT; the repository's threat model lists the borrow checker among the things that are not trusted because the checker examines their output. That is a detail worth noticing. The tools a programmer relies on can be elaborate as long as their output is checked. The part that is small is the checker of the output.
+
+\section{Three kinds of type}
+
+Rattle differs from Rust in what happens when a value goes out of scope. The guide names three kinds \sref{A guide to Rattle}{Rattle, guide}. A linear type, which is the default, requires that a value be consumed exactly once: letting it go out of scope is an error. A type that implements \texttt{Drop} is affine, like most Rust types: a value may go out of scope, and the compiler drops it, optionally running a destructor that the programmer wrote. A type that implements \texttt{Copy} may go out of scope too, and may be duplicated freely with a memory copy; it has no destructor.
+
+\rattlelisting{guide-linearity}
+
+The listing shows the exception, not the rule, and is worth reading twice. The three kinds are stated in the guide, then a small struct is shown with the derive that makes it droppable. A reader whose habit is Rust will find that the derive is the common case in the repository's own programs: a struct that holds a name and a list of scores, as the grade book does, carries \texttt{\#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]}, or a \texttt{Drop} derive, because the program wants ordinary Rust behaviour.
+
+Type parameters follow the same discipline. A generic function that drops a \texttt{T} needs a \texttt{T: Drop} bound; a function that accepts a closure which may be dropped needs the same kind of bound on the closure. The skill's list of Rust habits that fail begins with exactly this point: a struct, an enum, a type parameter, a closure parameter or a \texttt{dyn} cannot go out of scope unless it is \texttt{Drop} or \texttt{Copy}, and the fix is to write the derive or the bound.
+
+\begin{definition}[Linear type]\label{def:08-linear}
+A \textbf{linear type}\idx{linear type} is a type whose values must be consumed exactly once. A value is consumed by a pattern that names all of its fields, by being passed to a function that takes it by value, or by being dropped through a type that says it may be dropped. A value of a linear type that is simply allowed to go out of scope is a build error.
+\end{definition}
+
+\section{What a value owns}
+
+A simpler question than linearity is what a value is responsible for. A struct of two numbers owns nothing interesting. A growable array owns a block of memory, and when the array is dropped it must give that block back exactly once. In an ordinary language that responsibility lives in the destructor and the type system trusts the programmer. In Rattle it is written in a trait called \texttt{Owns}, and a contract can see a value by a model that says what its mathematical meaning is.
+
+\rattlelisting{vec-model}
+
+The listing is the start of the vector's implementation of that trait. The type parameter \texttt{T} is the element type. The first ghost line gives the model a name, \texttt{Value}, and says that a \texttt{Vec} is seen as a list of its elements in the logic. The next says how to decode a value of the type into that list. The last names the definition that the logic's separation of ownership uses. All of this lives in proofs: the running program has a pointer, a capacity and a length, and nothing else.
+
+\begin{definition}[Model]\label{def:08-model}
+A \textbf{model}\idx{model} of a type is the mathematical value that contracts and proofs use to speak about values of the type. The implementation of \texttt{Model} names the type of the model and gives a function from the type to it. Code that reads a clause sees the model; code that runs sees the fields.
+\end{definition}
+
+\section{Traits whose meaning is ghost}
+
+Rattle lets a trait carry ghost members, which exist only for proofs. The trait is the way a generic function is told what a value of a type means. The repository's test program \texttt{separate} has an example that fits on one screen: a trait \texttt{Score} for things that can describe themselves as a natural number, and a \texttt{best} function that returns the larger of two scores.
+
+\rattlelisting{score-trait}
+
+Read the contract of \texttt{best} with the trait in hand. The clause says the result equals \texttt{larger} of the value of \texttt{x} and the value of \texttt{y}, and the values come from the trait's ghost member. The other two clauses are conditional: the function ends if the trait's method ends for both arguments, and it may panic only if the method may panic for one of them. A generic function therefore has a contract rich enough to say what it needs of its type parameter, without naming a concrete type. An impl of the trait supplies the meaning once, as \texttt{impl Score for Card} supplies the rank of a card.
+
+The pattern generalises. A generic function that calls a trait method needs clauses about that method, and the trait gives the clauses names. The reference describes the mechanism under the heading of ghost members, and the guide's example with a score trait is drawn from the same test program. A beginner who meets syntax such as \texttt{T-Score.value} is looking at a name constructed by the compiler from the trait, the method and the ghost member; the prefix changes with the trait, the rest is the member.
+
+\section{Borrowing that changes a value}
+
+The two clauses that describe a mutable borrow are the ones the book will read most often. For a reader \texttt{\&}, the value pointed to is \texttt{x.now}. For a writer \texttt{\&mut}, the value before the call is \texttt{x.old} and the value when the borrow ends is \texttt{x.new}. The guide introduces the push clause as the example: the new vector is the old one with a value appended.
+
+The convention handles a returned reference too. The derivation notes say that a lent place's value is whatever its reference ends with: when a \texttt{\&mut} is discarded or its lifetime ends, its last value is its current one, so a returned \texttt{\&mut} needs only a plain \texttt{ensures}. That is what lets the accessor \texttt{at\_mut} say both what the element was and what it will be after the caller writes. The listing of \texttt{at\_mut} in Chapter~\ref{ch:12} states two clauses: one about what the reference holds on entry, and one saying that the vector afterwards is the old vector with that element replaced.
+
+\begin{example}[A borrow that is checked]\label{exm:08-push}
+The contract of \texttt{push} says \texttt{self.new $\equiv$ self.old ++ [ value ]}. The clause is a statement about the value before and after the call, not about the body. A body that pushed the value twice, or that dropped the vector's buffer, would fail the obligation. A caller that keeps a reference into the vector across the call is refused by the borrow checker before the proof stage, because a writer may not be lent while a reader holds a loan.
+\end{example}
+
+\section{How a loan ends}
+
+A borrow is a fact with a lifetime, and the proof has to know when the fact stops. The derivation notes state the rules in a way a beginner can follow. A context, the borrow checker's state, says which places may be lent or moved; branches join by a union, and lifetimes end in any order. A lent place's value is whatever its reference ends with, so when a \texttt{\&mut} is discarded or its lifetime ends, its last value is its current one. That is why a returned \texttt{\&mut} needs only a plain \texttt{ensures}, and why the borrow checker is not trusted for the proof: its answer is a suggestion about the shape of the derivation, and the derivation is what the checker verifies.
+
+The rule has a practical consequence that costs beginners an hour. A writer borrow is a promise about the value at the end, so the contract of a function that takes \texttt{\&mut} has to describe the value at both ends, with \texttt{old} and \texttt{new}. A reader borrow is about one value, \texttt{now}. If a function takes both a \texttt{\&} and a \texttt{\&mut}, the reference says the function has to show how the two relate, or rely on the fact that the borrow checker will not lend both at once. A reader who writes a contract with \texttt{now} where \texttt{new} belongs gets an error that says the values do not match, and the error is telling the truth.
+
+\section{Raw pointers, and where the trust of the borrow checker stops}
+
+The borrow checker reasons about safe references. A raw pointer is outside its world, and a program that follows one needs a proof by hand, which is the subject of Chapter~\ref{ch:17}. The guide states the boundary and adds a surprising qualification: for this snapshot, some safe code also needs a hand-written proof. The proof-term notes explain that the compiler cannot generate proofs for some safe code, and the reference's section on when a proof is needed lists the cases.
+
+For a reader of Part II the boundary matters for a different reason. It marks where the language's ordinary tools stop and the separation logic begins. The vector's model in the listing is the bridge: safe code uses the vector, the proof about the raw pointer manipulates a separate assertion about the buffer, and the model is the sentence that says the two agree. A beginner should learn the word for this bridge, and should not be disappointed that the bridge exists. A language that pretended the bridge away would be lying about what a machine does.
+
+\begin{definition}[Ghost field]\label{def:08-ghost}
+A \textbf{ghost field}\idx{ghost field} is a field that exists only for proofs. Code that creates or changes a value with a ghost field must prove the field's condition; code that has the value may assume it. The constructor of the guide's \texttt{Even} type is an example: it returns a value whose ghost field says the number is even, and the contract says the result equals zero.
+\end{definition}
+
+\begin{example}[An invariant in a field]\label{exm:08-even}
+The guide's \texttt{Even} is a struct whose only real field is a byte and whose ghost field states that the byte is even. Its model is the natural number the byte holds. The constructor returns \texttt{Even \{ n: 0 \}} and promises \texttt{result $\equiv$ 0}; the promise is about the model, and the ghost field is what the promise has to establish. Code that receives an \texttt{Even} knows the byte is even without checking, and code that builds one has to prove it.
+\end{example}
+
+\section{Consuming a value once}
+
+How does a program consume a linear value? The guide gives the answer: with a pattern that names all of its fields. A struct of two fields is consumed by matching on it and receiving both fields; a value can also be consumed by being passed to a function that takes it by value. A type that should be droppable opts out of linearity with the derive, and a type that wants a destructor implements \texttt{Drop} with a \texttt{fn drop(\&mut self)}. The compiler drops each field after the destructor runs, so a type with a linear field cannot implement \texttt{Drop}: there would be no rule for the field that must be used once.
+
+Linearity is not the same as leak freedom. The guide says in one sentence that linearity does not rule out leaks, since safe code can still leave a value in a static or in a reference-counted cycle. A reader who has heard that affine types prevent leaks should adjust: they prevent use of freed memory and double frees, and a once-used value that is stored where it can never be reached is still once-used. That is another edge of the claim, in the sense of Chapter~\ref{ch:04}.
+
+\section{Owned memory and the allocation contract}
+
+The \texttt{core} README explains how the strongest form of this reasoning works \sref{core: the library every crate gets}{Rattle, core README}. An allocator lends each block and issues one right to free it, for that address, size and alignment; a proof in the library shows what that rules out, such as a use after free. Nobody can forge a right as long as the implementation keeps its ledger hidden, and the README adds a careful qualification: privacy alone does not ensure that, because a client with a constant bump allocator is told what its private ledger owns, though no way is known to forge a right from that. A handle with no lifetime lends for good, so dropping it cannot reclaim blocks.
+
+For a beginner the practical lesson is that the library's promises are contracts one can read. The notation has a row for a ghost field and a row for a model, a row for ownership taken and returned (starred clauses), and a row for the allocator's expiry. The book prints the table's heading rather than its contents, and directs the reader to the document for the full list.
+
+\begin{warning}
+A linear value must be consumed once; it need not be consumed usefully. Storing a value in a static or forming a reference-counted cycle can lose it for ever. A program that needs to know that memory is returned to the allocator has to say so in a contract, not rely on linearity alone.
+\end{warning}
+
+\begin{withai}
+Ask the model to look at a struct it has written and say which of the three kinds the type is in Rattle, what its model would be if it had one, and which bound a generic function that drops it would need. A model that says "just add \texttt{\#[derive(Clone)]}" has not read the skill's list of Rust habits that fail.
+\end{withai}
+
+\begin{alonebox}
+Take a type you have written that owns something: a buffer, a handle, a lock. Write the one sentence a contract should see as its model, and the clause a function must promise when it gives the ownership back. The exercise is the beginning of every proof by hand.
+\end{alonebox}
+
+\begin{takeaway}
+A Rattle value has one owner who lends it as \texttt{\&} or \texttt{\&mut}; most types are linear and must be used once, while a derive makes a type droppable; a model gives contracts a mathematical view of a value; and ghost members let a trait state what a generic function may assume.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:08.1} Name the three kinds of type and say what happens to a value of each when it goes out of scope.
+\item \label{ex:08.2} A generic function drops a value of type \texttt{T}. What bound must its signature carry, and why?
+\item \label{ex:08.3} What does the trait \texttt{Score} let the contract of \texttt{best} say, and how is the value supplied for a concrete type?
+\item \label{ex:08.4} Explain what \texttt{self.old} and \texttt{self.new} mean in the contract of \texttt{push}, and why both are needed.
+\item \label{ex:08.5} Linearity does not rule out leaks. Give an example of a safe program that loses a value, and say what kind of contract would rule it out.
+\end{exercises}

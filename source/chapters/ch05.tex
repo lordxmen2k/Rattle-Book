@@ -1,0 +1,131 @@
+\chapter{A First Program in the Rust Dialect}
+\label{ch:05}
+\chapterlead{The gentlest way into Rattle is an ordinary program with one extra line at the top. This chapter reads two of the repository's first programs, says what the build proves about them, and names the point at which the dialect ends and the contracts begin.}
+
+\section{One line, and a different compiler}
+
+A first program in Rattle looks like a first program in Rust. It has functions, a \texttt{main}, a vector, a string, a loop. The only edit that the repository makes to the twenty-six programs in its first folder is a single line at the top of each file: \texttt{\#![dialect(Rust)]} \sref{First programs}{First programs, README}. The line tells the compiler to read the rest of the module in the Rust dialect.
+
+The dialect is the language's way of accepting code that was written without proofs in mind. The guide explains what changes: in this mode overflow and an out-of-range index panic, a float may be a NaN, and every type that a module declares can be dropped \sref{A guide to Rattle}{Rattle, guide}. Those are Rust's rules, with Rust's consequences, and they are what makes a program written by hand, or by a model that has written a great deal of Rust, compile without a contract attached to every function.
+
+What the dialect does not change is the part of the compiler that proves memory safety. A program in the dialect still receives a verdict. The dialect changes what the program is allowed to assume, not whether the tool checks it. A reader who has used a language with a borrow checker will recognise the feeling of code that compiles once the ownership is arranged; the difference here is that the arranging is proved, and the verdict states what was proved.
+
+\begin{definition}[The Rust dialect]\label{def:05-dialect}
+The \textbf{Rust dialect}\idx{Rust dialect} is a mode of a Rattle module, selected by \texttt{\#![dialect(Rust)]} or by a \texttt{.rs} root, in which overflow and bad indices panic, floats may be NaN and declared types are droppable. A module in the dialect may not contain a contract. A crate whose root is in the dialect and whose \texttt{main} has no clause is called unconfined.
+\end{definition}
+
+\section{The dialect's own fine print}
+
+Two rules of the dialect are worth knowing before a reader writes a second file. The first concerns ordinary Rust source. A file with the \texttt{.rs} extension is in the dialect with no attribute at the top, and a contract cannot be written in it \sref{Rattle reference}{Rattle, reference}. Its comparisons and collections have no laws unless it imports those of \texttt{std::lang::rust::native}; then a hand-written \texttt{Eq} or \texttt{Ord} states its function in \texttt{specs/} and proves its laws in \texttt{proofs/}. A reader who wants to add a contract on a helper or a closure renames the file to \texttt{.rt} and adds the attribute. A reader who wants a first contract on a large \texttt{.rs} file can move just the type or function into a small \texttt{.rt} file, and the rest is then verified against it.
+
+The second concerns a subtlety of the unconfined crate. A crate whose root is a \texttt{.rs} file, or which has \texttt{\#![dialect(Rust)]} and whose \texttt{main} has no clause or is written by a macro, is called unconfined: any function there with no clause about input and output is unconfined, even in a plain Rattle module. The rule holds for a library too, so confined code cannot call those functions. The reference gives the escape: give the library a plain root, with \texttt{mod all; pub use all::*;}, and put the dialect attribute in that module.
+
+\begin{example}[Moving a function into proof]\label{exm:05-move}
+A team has a large file of ordinary Rust that builds and runs. To get a first contract, they move one function, a parser, into a new \texttt{.rt} file with a \texttt{specs/} definition and an \texttt{ensures} clause. The new file is checked with a proof; the other file includes it and is checked against the contract. The team has not rewritten the program; it has put one promise around one function.
+\end{example}
+
+\section{A note on the borrow checker}
+
+The dialect's ordinary style, and the safety verdict that comes with it, both rest on the idea of \emph{ownership}\idx{ownership}: each value has one owner, who can lend it to many readers with \texttt{\&} or to one writer with \texttt{\&mut}. The guide's opening paragraph puts it exactly so. The rest of the language's safety machinery is a development of that idea, and the next chapter but one is about what happens when a value is not allowed to be dropped at all. For now, a reader should notice how much the dialect takes from the idea: a program that would dangle a reference is refused before any proof of the contract is attempted, and the verdict's memory safety is largely the proof that the loans obeyed the rules.
+
+\section{The first program the repository reads}
+
+The guide's example is the word-frequency program. It is a small report generator: it splits a paragraph into words, normalises each word, counts how often each occurs, and prints the totals and the most common words. The first lines show the dialect marker and two items that every reader of Rust will recognise.
+
+\rattlelisting{dialects-header}
+
+The line with \texttt{const TEXT} is a string literal that continues over three lines with a backslash at the end of each. The two lines after it declare a struct of two fields, a word and a count, with a derive that lets the program print it for debugging. None of that is Rattle-specific: the dialect is deliberately close enough to Rust that a reader's habits carry over.
+
+The main function shows the shape of the program. It makes a vector of words, computes the number of sentences by counting the characters that are full stops, question marks or exclamation marks, and sums the lengths of the words for the average.
+
+\rattlelisting{freq-main}
+
+The code uses iterator adapters, a closure, a generic call and a format string. A reader who does not yet know Rust should not stop to learn each one; the point of the listing is that the program is ordinary code. The compiler has read it, lowered it to MIR, and proved it safe, without a contract and without a proof file.
+
+\section{A second program, to show the shape of a verdict}
+
+The second program is a calculator for expressions written in reverse Polish notation. It turns the input text into tokens and then evaluates the tokens on a stack. Its tokenizer is a good example of the dialect's ordinary style: a function that returns a result, a closure that maps each word to a token, and an error path built with \texttt{map\_err}.
+
+\rattlelisting{rpn-tokenize}
+
+Two things in the listing reward a second look. The first is the use of a \texttt{match} over string slices to recognise the operators, with a fallback that parses the word as a number. The second is the error type: the function returns \texttt{Result<Vec<Token>, String>}, and a failure carries a message built by \texttt{format!}. Both are Rust idioms, and both produce code that Rattle's checker has to reason about: the \texttt{match} has to be exhaustive, and the error path has to be understood as a return.
+
+The verdict for such a program is a single sentence, and the repository is careful about which sentence it is. Each of the twenty-six first programs gets a verdict with no contract and no proof by hand, so the verdict says only that the program is safe: it may panic, run forever or print anything. The README adds that six of them do end in a panic, and names them. A beginner should sit with that for a moment. The tool has done what it promised, and the promise was smaller than the word "verified" suggests when it is heard in a shop.
+
+\begin{example}[What was proved about the tokenizer]\label{exm:05-tokenizer}
+For \texttt{tokenize}, the verdict says that the function obeys the language's memory rules: no use of a freed value, no out-of-range access, no undefined behaviour, whatever the input string is. It does not say that the function returns the tokens the author intended, that the error message is the one a user wants, or that the parse of \texttt{"two"} fails. It also does not say the function ends; a loop that never terminates is safe. Those facts would need a contract.
+\end{example}
+
+\section{A smallest program}
+
+The repository has a \texttt{hello} program among its tests. It is written in the dialect, prints one line and returns a success code. Its own comment states the limit of the example: its variants use modules of the standard library that have no proofs, and so get no verdict.
+
+\rattlelisting{hello-main}
+
+The comment is a lesson in itself. A program can fail to get a verdict for a reason that has nothing to do with its own code: it called a function whose contract has not been proved yet. The \texttt{std} README lists the modules that have no proofs and says that a program that can reach one gets no verdict and needs \texttt{proved = False} \sref{std: the library for programs with an operating system}{Rattle, std README}. A reader who meets a program with no verdict should check the build's note before assuming the worst.
+
+\section{Building one}
+
+The language folder gives the first command to run, on a machine that has bootstrapped the compiler: it proves a program that copies its input and then runs it. The guide adds that a small crate takes seconds to build in the incremental mode, so a beginner can run it after each edit. The exact command depends on the crate and the Bazel package, and the repository's own instructions are the ones to follow; the book's boxes give the shape of the command, not a substitute for the repository's text.
+
+For a reader without the compiler, the reading order of a first program is the order of the listings in this chapter: the dialect line, the imports, the main, and the verdict. The question to ask at the end is not "did it work" but "what did the build prove". The answer, for these programs, is memory safety. The rest of Part II teaches what has to be added to make the answer longer.
+
+\section{The folder of first programs}
+
+The twenty-six programs are not a tutorial in order. They are a folder of ordinary tasks: a word-frequency report, a reverse-Polish calculator, a grade book that drops broken lines, a game of life, a maze, a search tree, a to-do list, a bowling score, a timesheet, a ring buffer, a bank, a lunar lander, a tic-tac-toe game and a RPN explorer among them. Each is written in the dialect, and each is meant to be read as a program that a person would actually write, not as an exercise in the language. That is the point the README makes in its first sentence: these are ordinary programs, and the only edit is the first line.
+
+A beginner should read two of them closely. The word-frequency program shows strings, vectors, sorting and formatted output, and its structure is the structure of many small tools: read, count, sort, print. The grade book shows parsing and error handling: a line of input is split on a colon, the scores are parsed with a fallback that ignores words that are not numbers, and a broken line is skipped rather than fatal. The second is the more interesting program for a reader who wants to know what a contract would add, because the programme's notion of a valid line is written in the code and nowhere else. A contract could state it: for every line, the parsed student either has the scores the line contains or the line is rejected. The dialect program has no way to say that, which is exactly why the folder is a starting point rather than an end.
+
+\section{What a reader should expect from the build}
+
+The repository's own working notes say that the compiler has to be built from source first, which takes hours, and that a reader should check for \texttt{rattle/build/rattle} before starting the build \sref{Working with this repository}{Rattle, AGENTS.md}. That sentence is addressed to a model and applies equally to a person: the first task is not a proof but an afternoon. A reader who does not have the machine can skip to the reading, and the boxed commands in the book are there for those who do.
+
+\begin{definition}[Verdict, in the dialect]\label{def:05-verdict}
+For a program in the Rust dialect, the \textbf{verdict}\idx{verdict} is the compiler's statement that the program is safe: its memory is handled without undefined behaviour for every input and every thread schedule that the model allows. The verdict of a dialect program says nothing about panics, termination or output, and the repository states that in the same sentence that lists the six programs which panic.
+\end{definition}
+
+The build's output for a proved crate names every open goal, with the facts that are known and the text to paste, as the skill describes. A dialect program usually has no open goals, because it has no clauses that generate obligations beyond safety; a reader who sees a goal printed for a dialect program should check whether a library function it calls has a contract whose precondition is unmet. The skill's advice about reading output is worth adopting early: never guess a name, copy it; filter a long output with a grep for the lines beginning with the error marker and the lines that state a goal.
+
+\section{A reader's checklist for a dialect program}
+
+Before a beginner leaves the dialect for plain Rattle, a short checklist makes sure the vocabulary of the first six chapters has arrived.
+
+\begin{enumerate}
+\item What is the first line of the file, and what does it say about the module?
+\item Does the build exit zero, and does it print any axiom? A program in the dialect that reaches an \texttt{extern} block uses an axiom, and the verdict lists it.
+\item Is the program proved to end? Unless a clause or a crate mark says \texttt{\#[total]}, the answer is no, and a loop that never ends is still safe.
+\item What does the program print, and is there any clause about that printing? In the dialect the answer is usually none, because an unconfined \texttt{main} claims nothing.
+\item Which of the repository's six panicking first programs is most like this one, and why does it panic?
+\end{enumerate}
+
+The last question is not rhetorical. A reader who can look at a loop that indexes a vector and say "this is how \texttt{meter\_ring\_buffer} ends" has learned to read code with the verdict's limits in mind.
+
+\section{Where the dialect ends}
+
+The guide ends its section on the dialect with a sentence that turns the page: the two dialects can call each other, and the rest of the guide is about plain Rattle. In plain Rattle the first thing a function can carry is a contract, and the first thing a reader must learn is how to read one. Before that, three features of the plain language are worth meeting in the dialect's terms, because each one is a place where Rust habits produce a proof obligation.
+
+The first is arithmetic. In the dialect an addition that overflows panics; in plain Rattle an addition is a goal, and the program has to show that it cannot overflow. The second is the type system's linearity. In the dialect a value may go out of scope; in plain Rattle the default is a linear type that must be consumed exactly once, and a type that may be dropped has to say so. The third is the presence of names that only proofs see: ghost fields, models and traits with ghost members. The next three chapters take the three in order.
+
+\begin{warning}
+A verdict in the dialect is a memory-safety verdict and nothing more. It does not say the program terminates, that it prints what its author meant, or that its tests cover the inputs that matter. A beginner who reads "safe" as "correct" will write a program that is formally sound and functionally wrong, which is the specific failure this book exists to prevent.
+\end{warning}
+
+\begin{withai}
+Give the model a program in the dialect and ask it to state, in one sentence, what the build proves about the program and what it does not. Then ask it to list the first three edits it would make to turn the program into plain Rattle with a contract: the clause it would add to \texttt{main}, the operator that becomes a goal, and the type that must be marked droppable. The answer is a map of the next three chapters.
+\end{withai}
+
+\begin{alonebox}
+Write a ten-line program in the dialect of your choice, with a loop and a vector. Read it once asking only: what could this program do that would still be safe? List three answers. The list is the space in which a contract would live.
+\end{alonebox}
+
+\begin{takeaway}
+A program in the Rust dialect is ordinary Rust-like code with one line at the top, and it receives a verdict that says the program is safe and nothing more. Six of the repository's twenty-six first programs still panic. The dialect is the doorway; plain Rattle begins with a contract.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:05.1} What does \texttt{\#![dialect(Rust)]} change, and what does it leave unchanged?
+\item \label{ex:05.2} The \texttt{hello} program's comment says its variants get no verdict. Explain how a program can fail to get a verdict because of a function it calls.
+\item \label{ex:05.3} A model tells you that a dialect program is verified, therefore its output is correct. Give three separate reasons the inference fails, using the repository's statements.
+\item \label{ex:05.4} Name the six first programs that the repository says end in a panic, and explain why that list is consistent with the verdict they received.
+\item \label{ex:05.5} Read the tokenizer listing and name one thing a contract on \texttt{tokenize} could promise that the verdict does not.
+\end{exercises}

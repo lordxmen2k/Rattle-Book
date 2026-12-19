@@ -1,0 +1,19 @@
+\begin{solution}{ex:21.1}
+The compiler's contract says that the bytes of its result print exactly what the twin of the interpreter returns for the expression; the crate is total, so it also terminates and never panics. The twin needs no proof because the interpreter's contract says its result is the twin's interpretation, so if the twin disagreed with the interpreter on any expression, the interpreter's contract would be false.
+\end{solution}
+
+\begin{solution}{ex:21.2}
+Because the heuristics can only emit output through a block writer whose contracts require each token to describe the next bytes of the input. A poor heuristic can produce a larger stream, but every stream it produces still describes the input, so the decoder's reference specification is met.
+\end{solution}
+
+\begin{solution}{ex:21.3}
+The layers are the rendering equation modelled as the value of each pixel as an integral, the specification that estimates the integral over the reals by random sampling with a tolerance, and the floating-point implementations. The two theorems are that the specification converges to the rendering equation, and that each implementation refines the specification.
+\end{solution}
+
+\begin{solution}{ex:21.4}
+It trusts no list of hard cases: the search is run inside the checker. It proves by search that the only arguments where the shared library's rounding misses are the 31 it lists, and that the mended source is nearest to the real value for every argument in the stated range. What the search assumes is the library's float model, so a change to that model reruns the search.
+\end{solution}
+
+\begin{solution}{ex:21.5}
+Any two of: the executable may abort for lack of stack at any call; Linux may refuse memory or threads and the theorem only bounds totals; the process may be killed by a signal at any time; the theorem describes the calls and not their effect on the world; nothing bounds how long the executable takes. A reader should conclude that the theorem carries safety and termination along with the contract, but that an immediate overflow satisfies it, so running the executable is still needed to see that it gets anywhere.
+\end{solution}

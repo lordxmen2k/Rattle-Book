@@ -1,0 +1,73 @@
+key|path|first|last|note
+threat-guarantee|rattle/docs/THREAT_MODEL.md|9|17|What a verified build guarantees.
+threat-trusted|rattle/docs/THREAT_MODEL.md|19|29|What is trusted.
+threat-machine|rattle/docs/THREAT_MODEL.md|31|41|The machine assumptions.
+threat-foreign|rattle/docs/THREAT_MODEL.md|43|49|Foreign code and axioms.
+threat-holes|rattle/docs/THREAT_MODEL.md|51|58|The known holes.
+threat-bugs|rattle/docs/THREAT_MODEL.md|61|67|Known bugs in the front end, and testing.
+readme-goals|README.md|8|14|The three goals of the language.
+readme-start|README.md|61|66|Getting started, and the skills.
+readme-security|README.md|68|74|Security considerations.
+readme-demos|README.md|42|48|The demos of the release.
+bootstrap-stages|rattle/README.md|13|21|The three stages of the bootstrap.
+getting-started|rattle/README.md|29|38|What the build needs and the first command.
+build-from-source|rattle/README.md|53|62|Building the compiler from source.
+max-code|rattle/tests/programs/separate/a/src/lib.rt|23|29|The function max and its contract.
+max-spec|rattle/tests/programs/separate/a/specs/Lib.antt|4|9|The specification larger.
+max-proof-head|rattle/tests/programs/separate/a/proofs/Lib.antt|4|10|The head of the proof file.
+max-proof|rattle/tests/programs/separate/a/proofs/Lib.antt|21|22|The proof of max.
+dialects-header|rattle/tests/first_programs/word_frequency/src/main.rt|1|8|The first line that makes a program a Rust-dialect program.
+freq-main|rattle/tests/first_programs/word_frequency/src/main.rt|37|47|The main of word_frequency.
+rpn-tokenize|rattle/tests/first_programs/rpn/src/main.rt|15|29|The tokenizer of rpn.
+grades-grade|rattle/tests/first_programs/grades/src/main.rt|30|41|Three methods of Student, one of them a grade.
+hello-main|rattle/tests/programs/hello/src/main.rt|4|15|The smallest program, and what its variants show.
+guide-dialect|rattle/docs/GUIDE.md|35|48|Starting without proofs.
+guide-linearity|rattle/docs/GUIDE.md|213|232|Types are linear unless they implement Drop.
+guide-crate-bazel|rattle/docs/GUIDE.md|19|26|A crate's BUILD.bazel.
+guide-now|rattle/docs/GUIDE.md|99|106|now, old and new, and the push clause.
+guide-contracts|rattle/docs/GUIDE.md|52|71|Contracts and the names in scope.
+guide-invariants|rattle/docs/GUIDE.md|110|139|Invariants and models.
+guide-goal|rattle/docs/GUIDE.md|147|163|The goals, what is known, and the proof.
+guide-default|rattle/docs/GUIDE.md|165|179|The default tactic and prove!.
+guide-missing|rattle/docs/GUIDE.md|275|283|What is missing.
+vec-model|rattle/tests/programs/vec/vec/src/lib.rt|16|21|The ghost model of a growable array.
+vec-push|rattle/tests/programs/vec/vec/src/lib.rt|40|54|push and its contract.
+vec-pop|rattle/tests/programs/vec/vec/src/lib.rt|56|66|pop and its two clauses.
+vec-at|rattle/tests/programs/vec/vec/src/lib.rt|68|74|at and its contract.
+vec-at-mut|rattle/tests/programs/vec/vec/src/lib.rt|76|84|at_mut and its contract.
+vec-invariants|rattle/tests/programs/vec/app/proofs/Invariants.antt|4|30|The invariants and measures of the app's loop.
+counter-count|rattle/tests/programs/counter/src/main.rt|12|33|count and its clauses.
+counter-main|rattle/tests/programs/counter/src/main.rt|83|95|The main of counter.
+score-trait|rattle/tests/programs/separate/a/src/lib.rt|8|21|A trait with a ghost member.
+programs-claims|rattle/tests/programs/README.md|72|79|What main's contract claims.
+programs-limits|rattle/tests/programs/README.md|97|110|What the claims don't say.
+programs-variants|rattle/tests/programs/README.md|3|5|Variants that must not prove.
+statements-spec|rattle/compiler/proving/statements/README.md|3|17|A contract is one spec.
+statements-limit|rattle/compiler/proving/statements/README.md|47|66|What a call may do.
+macros-contract|rattle/docs/MACROS.md|3|18|Contracts in macros.
+derivation-goals|rattle/compiler/proving/derivation/README.md|11|33|Goals, and the rules that make them.
+proofterms-writes|rattle/compiler/proving/proof-terms/README.md|24|36|What the proof terms are built from.
+skill-loop|skills/rattle/SKILL.md|13|24|The loop the model works in.
+skill-rust-habits|skills/rattle/SKILL.md|212|222|Rust habits that fail.
+skill-invariants|skills/rattle/SKILL.md|158|167|Invariants, loop by loop.
+skill-answer|skills/rattle/SKILL.md|169|190|Answering goals.
+skill-crate|skills/rattle/SKILL.md|26|34|A whole crate.
+skill-upperfile|skills/rattle/SKILL.md|36|54|src/lib.rt of a small crate.
+antt-skill-start|skills/antt/SKILL.md|7|35|What AnTT is and the commands.
+antt-worked|skills/antt/SKILL.md|50|73|A worked file.
+primer-five|antt/docs/primer.md|11|24|The five commands of AnTT.
+byhand-main|rattle/docs/BY_HAND.md|5|19|A program proved by hand.
+byhand-goal|rattle/docs/BY_HAND.md|38|63|The goal of a proof by hand.
+ffi-verdict|rattle/compiler/backend/abi/ffi/README.md|93|103|A verdict with foreign code.
+ffi-axiom|rattle/compiler/backend/abi/ffi/README.md|105|123|Writing an axiom.
+exprc-theorem|rattle/examples/exprc/README.md|35|43|The top-level theorem of the compiler.
+zlib-claim|rattle/examples/zlib/README.md|49|66|The contracts of compress and decompress.
+raytracer-layers|rattle/examples/ray_tracer/README.md|14|22|Three layers and two theorems.
+chunks-claim|rattle/examples/chunks/README.md|3|5|The postcondition for every chunk.
+rounding-claim|rattle/examples/rounding/README.md|3|5|Seventeen functions proved correctly rounded.
+agents-start|AGENTS.md|1|10|Read the matching skill before you write.
+core-ideas|rattle/library/core/README.md|5|13|The big ideas of core.
+std-ideas|rattle/library/std/README.md|9|20|The big ideas of std.
+refinement-theorem|rattle/compiler/backend/refinement/README.md|5|9|The theorem that carries contracts to the process.
+refinement-limits|rattle/compiler/backend/refinement/README.md|11|17|The limits of that theorem.
+backend-steps|rattle/compiler/backend/README.md|38|52|The steps of a build.

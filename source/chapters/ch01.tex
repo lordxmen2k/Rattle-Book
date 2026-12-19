@@ -1,0 +1,108 @@
+\chapter{The Test That Passed}
+\label{ch:01}
+\chapterlead{A test is a question that somebody thought to ask. This chapter shows a program that answered every question it was given, and was still wrong, and says what kind of promise would have caught it.}
+
+\section{A program that passed its tests}
+
+Here is a program of the kind that fills a folder of exercises. It reads a text, counts the words, and prints a short report: how many words there are, how many sentences, the average word length, and the words that occur most often. The repository has it. The file is \texttt{word\_frequency/src/main.rt} in the folder of first programs. It sits beside an \texttt{expected.txt} file that records what the program printed on the day the file was written.
+
+Whoever ran the program on that occasion saw the same text come out as the file held. The test passed. Every sentence in the test's code was a question the author could think of: a fixed paragraph, a fixed list of words, a fixed idea of what "most common" means when two words tie. A test like that answers a narrow question and says nothing at all about a text of a different length, a word carrying punctuation in the middle, or a text with no words in it at all.
+
+A program whose tests pass is a program that has been observed to work on the inputs that were tried. That is useful. It is not the same claim as "this program works". The difference between the two claims is the whole reason for this book.
+
+\section{The inputs nobody wrote down}
+
+Most software is released on evidence of this kind. A team writes tests, the tests pass, the software goes out, and the surprises arrive later, carried by a real user whose input the author had not imagined. Every person who has shipped anything knows the shape of the surprise: a file that is empty, a name with an accent, a number at the top of its range, two threads that arrive at the same line in an order the author never saw.
+
+The cost of the surprise is not only the bug. It is that the test suite cannot be made to promise the bug away. Adding the surprise to the suite makes the suite longer and no more complete. The next input is still out there. A test list grows by one question at a time, and the space of inputs does not.
+
+The repository's own first programs make the point in a way worth pausing over. There are twenty-six of them, ordinary programs written in the Rust dialect of Rattle, each with a line at the top that marks the dialect and no contract and no proof written by hand. The repository says that each one receives a verdict, and that the verdict says only that the program is safe: it may still panic, run forever, or print anything. Six of the twenty-six do end in a panic, the README states, naming them: \texttt{bowling\_night}, \texttt{dungeon\_crawl}, \texttt{grocery\_receipt}, \texttt{matrix\_product}, \texttt{meter\_ring\_buffer} and \texttt{weekly\_timesheet} \sref{First programs}{First programs, README}. Their tests passed too, in the sense that the folder records what each program printed. Safety is not correctness.
+
+\section{What would have caught it}
+
+Suppose the count program had carried a promise. Not "it prints a report", which is vague, but a precise sentence: for every list of words, the number printed is the length of the list; every word printed in the most-common section occurs at least as often as every word left out; the words printed are all different; and the list is sorted the way the code says it is sorted. A promise of that kind can be checked for every list, including the empty list and the list with a tie.
+
+That is what a \emph{contract}\idx{contract} is: a sentence about every input, placed beside the function, in a language that a machine can check. In Rattle the contract is written in AnTT, a proof assistant, and the compiler turns it into a list of \emph{proof obligations}\idx{proof obligation}: small factual claims that must follow from the code. A person, or a model working with a person, then supplies the arguments that discharge them. If every obligation is discharged, the build succeeds. If one is left open, the build fails and names the claim that is unproven.
+
+The \emph{specification}\idx{specification} is the collection of those sentences. The \emph{proof}\idx{proof} is the argument that the code meets them. A \emph{test}\idx{test} is a run on one input. Three words, and they will be used in this book with these meanings throughout.
+
+\begin{definition}[Specification, proof and test]\label{def:01-three}
+A \textbf{specification} is a statement about a function's behaviour on every allowed input. A \textbf{proof} is a finite object that a checker accepts as showing the function meets the specification. A \textbf{test} is the observation of one run on one input. A test can refute a claim; it cannot establish one for every input.
+\end{definition}
+
+\begin{example}[The six programs]\label{exm:01-six}
+The repository lists six of its twenty-six first programs as ending in a panic: \texttt{bowling\_night}, \texttt{dungeon\_crawl}, \texttt{grocery\_receipt}, \texttt{matrix\_product}, \texttt{meter\_ring\_buffer} and \texttt{weekly\_timesheet}. Each still receives a verdict, and the verdict is not a lie: it says that the program is safe, not that it is correct. A reader who sees only the verdict and not the sentence "it may panic" has read half of the sentence.
+\end{example}
+
+\subsection{The sentence a machine can check}
+
+The repository's README shows what a promise looks like on a real function. It takes the accessor of a \texttt{Vec} that returns a reference at an index and prints four lines of the function beside its contract. The clause that matters here says \texttt{index < length self.now}: each caller must prove that the index is inside the vector, and because the caller proved it, the function needs no bounds check at run time. The README's sentence is plain: the accessor "has no bounds check, since each caller proves that the index is in bounds" \sref{The Rattle repository README}{Rattle, README}. A sentence that began life as a comment has become a fact that the compiler uses.
+
+That is the ordinary economy of the language. A \emph{precondition}\idx{precondition} is a sentence that the caller must prove before the call; an \emph{ensures} clause is a sentence that the callee guarantees after it returns. The proof of a caller discharges the checkbox of the callee, and the proof of the callee may assume it. The proofs are composed by the compiler, not collected in a folder by a human: the build fails unless every piece checks, and a passing build prints nothing about its proofs except the axioms it used.
+
+The reason a book has to spend a chapter on this before it shows any code is that the promise changes what a programmer writes. The question "what does this function do" has to be answered before the body is written, because the answer generates obligations. The repository's issue on reviewing specifications makes the point at length. It says the hard part is not the proofs but the specifications, and works through two experiments to show what reviewing one takes \sref{Some problems with the language and its purpose, mainly around reviewing specs}{anthropics/rattle, issue 24}. Whether or not a reader agrees with the issue, its claim is the reason Chapter~\ref{ch:26} exists: the part a model cannot do for you is the part that says what should be true.
+
+\begin{principle}[The sentence first]\label{pr:01-spec}
+Write the promise before the body. A body written first is too easy to describe in the promise's place; a promise written first gives the body something to fail.
+\end{principle}
+
+\section{Why a proof is different in kind}
+
+There are two ways to make a sentence about a program stronger. One is to check more inputs; the other is to argue from the structure of the program that no input can break it. The first is testing. The second is verification, and its central idea is old: a finite argument can cover an infinite set of cases when the argument ranges over a symbol instead of a value.
+
+The symbol here is a variable. To say "for a list of words, the count equals the length of the list" is to say something with a hole in it, and the proof fills the hole once, for a variable list. The machine does not try all lists; it checks that the argument is valid for an arbitrary one. That is why a proof is not a bigger test. It is a different kind of object, and it can succeed where a test cannot.
+
+\begin{principle}[What has to be true]\label{pr:01}
+A verified program is one for which a checker has accepted a proof that the code meets its contract. The proof is about every allowed input. The contract is the part a person has to read, because no proof can tell you that it says what you meant.
+\end{principle}
+
+\subsection{How a proof covers an infinite set}
+
+The idea that an argument can cover infinitely many cases is ordinary in mathematics and unfamiliar in programming, so it is worth seeing once before the machinery arrives. Consider a loop that adds the numbers from 1 to $n$, one per turn. A test checks $n=10$ and gets 55. A proof states a fact with a variable in it: after $i$ turns, the running total is the sum of the first $i$ numbers. That fact has two parts. It is true before the loop starts, when $i=0$ and the sum of nothing is zero. And if it is true after $i$ turns, it is true after $i+1$ turns, because the loop adds $i+1$ to a total that already equals the sum of the first $i$ numbers. Those two sentences establish the fact for every $i$ that the loop can reach, without naming any particular $i$.
+
+The fact with the variable in it is what Rattle calls an \emph{invariant}\idx{invariant} of the loop. The first sentence is its base case; the second is its preservation. The proof of a loop in Rattle is a record whose fields give the invariant and, when the loop has to end, a measure: a number that decreases on every turn, so that the loop cannot go on for ever. A reader who has written a loop and justified it in a comment has written the shadow of such a record. The language makes the shadow into a thing the compiler checks.
+
+This is the sense in which a proof is not a larger test. A test suite of a million cases says something about a million values of $n$. The invariant says something about all of them, and the object that says it is four lines long. The four lines can be wrong, and finding that they are wrong is the work of review; but when they are right, the argument does not have a boundary.
+
+\subsection{The cost of reading a promise}
+
+Every chapter of the book returns to one asymmetry. A proof is cheap for a machine to check and expensive for a person to write, and the cost of a wrong promise is paid by a person. A team can teach a model to close obligations in a day, as Part VI describes; no team can delegate the question "is this what we meant" to a checker that has never seen the use. The repository's threat model puts the sentence in its first paragraph: you still need to review the contracts and specifications, including any lemmas they import. The rest of this book is arranged around that sentence, so that by the time the reader reaches the review chapters there is something to review.
+
+\section{The price of the promise}
+
+The promise is not free, and a book that hid the price would be selling something else. A language that demands a proof asks the programmer to state what each function promises, down to the last clause. It asks for arithmetic to be justified where an unchecked language would let it wrap silently. It asks for loops to carry an \emph{invariant}\idx{invariant}, a fact that holds at the top of every turn, and for a number that decreases to show a loop ends. It asks a stranger reading the code to be able to read the promise and check that it is the promise they wanted.
+
+Rattle is also unfinished. The repository calls it a research preview, says that it is not maintained and not accepting contributions, and says that it has not been security audited. The build needs x86-64 Linux and a machine large enough for a bootstrap of four to six hours. Its proof covers a model of the processor and the operating system rather than the silicon on the desk. Every one of those sentences is in the repository's own documents, and the book states them where they belong rather than in a disclaimer at the end. The promise of a proof is real; the promise of the tool is bounded.
+
+\begin{snapshotbox}
+The repository states what a verified build guarantees, in its own words. The word "verified" in Rattle means that a proof checked; the box lists what that gives, and what it explicitly does not.
+\rattlelisting{threat-guarantee}
+\end{snapshotbox}
+
+The box is careful in a way worth copying. It says that a run of a verified executable has no undefined behaviour for any input and any thread schedule, meets the contract of \texttt{main}, and terminates if \texttt{main} is total and no thread is starved. Then it says what a verified program can still do: it can abort for lack of stack, heap or threads, and a program that overflows its stack at once satisfies any contract. It makes no claims about time, memory usage or side channels. A promise that names its own edge is worth more than a promise that does not.
+
+\section{How the book is arranged}
+
+Parts I to IV build the reader's vocabulary in order: why a proof is wanted, how to read a Rattle program, how to read a contract, and how a proof closes. Part V takes the repository's own programs, from a growable array to a verified zlib, and reads them the way the book has taught. Part VI is about the partner: Rattle was built for code that a model writes, the repository ships two \emph{skills}\idx{skill} for a model to load, and the work of the person moves from writing the code to reviewing the specification and auditing the proof. Part VII is for working alone, for taking a project to the end in slices, for walking the trusted base, and for what the repository says is missing.
+
+Every chapter carries one box \textsc{with the model}, for the case where a model is writing, and one box \textsc{alone}, for the case where the reader is writing. A chapter also carries at least one listing taken from the repository, cut from the pinned commit, and exercises whose solutions stand in Appendix B. Nothing in the text reports a run of the book's own. Where the book says what a program prints or which programs panic, the sentence belongs to the repository, and the chapter names the document.
+
+\begin{withai}
+Ask the model to write down the contract before it writes the code, in one sentence of plain English, and to tell you what the sentence does not cover. A model that writes the contract afterwards tends to write the one the code already satisfies. If the model answers with a list of tests instead, ask it again: tests are not the contract, and a contract that only says "the outputs match the tests" says nothing.
+\end{withai}
+
+\begin{alonebox}
+Take a function you have written and tested. Write, in one paragraph, the strongest sentence about it that you believe: what it promises for every input, not what you tried. Then look for one input that breaks the sentence. If you find one, you have learned the difference between the test and the claim; if you do not find one, you have begun the work of Chapter~\ref{ch:10}.
+\end{alonebox}
+
+\begin{takeaway}
+A test is evidence about one run. A proof is a checked argument about every allowed input, and a contract is the sentence the proof is about. Rattle's contract is written in AnTT and checked down to the executable, inside a research preview whose limits are published with it.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:01.1} Give two reasons why a test suite cannot establish a statement of the form "for every input". Refer to a class of input that a test list cannot cover even in principle.
+\item \label{ex:01.2} The repository lists six first programs that receive a verdict and still panic. Explain why the verdict is not false.
+\item \label{ex:01.3} For each of the following say whether it is a specification, a proof or a test: (a) "These checks caused no failures"; (b) "if the list is empty, the function returns zero"; (c) "the term the checker accepted for the returns goal".
+\item \label{ex:01.4} The snapshot box states that a program which overflows its stack immediately satisfies any contract. Explain in one paragraph what that says about running a verified program before trusting it.
+\item \label{ex:01.5} Look at the repository's README section "Security considerations". Name two things the repository says it does not claim, and say which of them a test would be unable to supply either.
+\end{exercises}

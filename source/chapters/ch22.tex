@@ -1,0 +1,88 @@
+\chapter{Two Skills and One Loop}
+\label{ch:22}
+\chapterlead{Rattle was built for code that a model writes. The repository ships two instruction documents in the Agent Skills format, one for Rattle and one for the proof assistant, and this chapter reads what they contain, how a crate is set out for a model, and what a person must still check.}
+
+\section{Why the repository ships skills}
+
+The repository's opening paragraph states the design's bet: Rattle was built to enable the development of high-performance, general-purpose programs with strong correctness guarantees and a relatively small trusted codebase, and its design is intended to scale to large codebases and with increasing model intelligence, where smarter models can assist with mechanizing the proofs \sref{The Rattle repository README}{Rattle, README}. The next sentence gives the reason: the authors believe formal verification of programs is a critical technology for enabling the correct and secure development of software when models write most code.
+
+The same argument is made at length in Anthropic's research post, which describes an experiment in which a model wrote proofs for a collection of libraries, the bugs that the experiment found and the limitations of the approach \sref{LLMs are making formal software verification feasible at a much larger scale}{Anthropic research, formal verification}. The post is not in the repository; it is the public statement of the research programme the repository belongs to. A reader who wants the argument in the authors' own words should read it beside the repository's opening paragraph.
+
+The repository's release was discussed at length on the day it appeared, and two threads from that day are in the book's ledger. The first is the main discussion of the release, where readers argued about the bootstrap, the trusted base and what a proof of a compiler can mean \sref{Anthropic's Rattle Language}{Hacker News, main thread}. The second is the thread in which the creators answered questions about the design, and about releasing the work early rather than waiting for it to be finished \sref{Questions answered by the creators}{Hacker News, creators}. Both are worth reading for the questions they raise, and neither is a substitute for the repository's own documents.
+
+\begin{definition}[Skill]\label{def:22-skill}
+A \textbf{skill}\idx{skill} is an instruction document, written to a model rather than to a compiler, that tells the model how to do a particular kind of work in a repository: what to read first, what the loop is, what the files are called, and what it must not do. In this repository the two skills are the Rattle skill and the proof assistant's skill, and both follow the Agent Skills format.
+\end{definition}
+
+\section{Two skills and one rule}
+
+The repository's page for agents is short and its rule is the whole page: neither the language nor the proof assistant is Rust, Lean or Agda, so read the matching skill before writing anything.
+
+\rattlelisting{agents-start}
+
+The table below the rule maps the kind of work to the document. Rattle code, contracts and proofs, which are the Rattle files, the specification folders and the proof folders, need the Rattle skill first and then the proof assistant's skill. Proof assistant definitions and proofs, which are the proof files, need the proof assistant's skill. The page adds the practical condition: the compiler has to be built from source first, which takes hours, and the reader should check for the built compiler before starting that build.
+
+\rattlelisting{readme-start}
+
+The repository's getting-started section says where the skills live: to work with a model, give it the two skills, which follow the Agent Skills format, so they can be copied into a tool's folder of skills. That sentence is the release's design in miniature. The skills are ordinary files in the repository, versioned with the code. A person who uses a different tool copies the same files. The repository does not depend on a particular model or product; it ships instructions that any model can be given.
+
+\begin{example}[Reading the table]\label{exm:22-table}
+A reader is asked to prove a function in a Rattle crate. The table sends them first to the Rattle skill and then to the proof assistant's skill. The first tells them the loop, the files, the clauses and the rules of the language. The second tells them the proof language: its commands, its tactics, its syntax and its pitfalls. A reader who skips the second will write a proof in the language of the first and find that the checker does not read it.
+\end{example}
+
+\section{A whole crate, as the skill writes it}
+
+The Rattle skill's first worked example is a whole crate, and the listing is its skeleton: a build file with one rule, and a library file with a target attribute, a ghost import, a function that filters a slice and a function that searches a slice.
+
+\begin{snapshotbox}
+The skill's skeleton of a whole crate: a build file with one rule, a target attribute, a ghost import and two proved functions.
+\rattlelisting{skill-crate}
+\end{snapshotbox}
+
+A reader should notice the shape of the skeleton, because it is the shape of every crate the skill produces. The build file names the rule and the dependency on the standard library. The library file opens with the target attribute, and the skill's comment explains why: without that line, every goal must also hold for a 32-bit length type, which doubles the arithmetic a beginner has to prove. The ghost import names a library function with a shorter local name. Then come two functions, both marked total, the first with an ensures clause that says the result is the list of items below the limit, and the second with two named clauses, one for the case where the key is found at an index and one for the case where it is not found at all.
+
+The two functions are the two shapes of proof the skill teaches. The filter is a loop over a slice with a push, and its contract speaks about a specification that recurs on the list of items. The search is a loop with an early return, and its contract is split into a clause for the hit and a clause for the miss, each with a bound index. A beginner who can write the contracts of those two functions and get the build to exit zero has learned the loop.
+
+\rattlelisting{skill-upperfile}
+
+The second listing is the upper file of the same crate, and it shows the same knowledge in the language of a real crate. The skill does not present the rules as a manual and leave the reader to assemble a crate; it presents a crate and lets the reader take it apart. The guide's own chapter on the folders of a crate gave the layout, and the skill gives the contents. Together they are the answer to the question a beginner asks: what does a crate that a model wrote look like?
+
+\section{The loop the skill teaches}
+
+The skill's opening section is the six-step loop\idx{loop}, which Chapter~\ref{ch:15} read in full. A reader who has that chapter need only remember its order here: write the specification, the code and the contracts, and put the default tactic's line in the proof library; run the development build; read the output and copy the names; write every loop's invariant first; decide for each open goal whether it follows from the facts and either strengthen a contract or answer the goal; and stop when the ordinary build exits zero.
+
+Two sentences after the list are the skill's ethics, and they are worth quoting in the book's words. Open goals are normal, and most proofs come to a few short lemmas by induction; a missing library lemma is no dead end, so state it and prove it. And never get a pass by weakening a contract, strengthening a precondition, or adding a flag that turns the proof off, unless you were asked to; if a claim cannot be proved, say which goal is open and why. The skill gives the model the same rule the book gave the reader in Chapter~\ref{ch:15}: the loop is a loop because a proof is written a goal at a time, and an honest report of an open goal is worth more than a pass bought by changing the theorem.
+
+\section{Invariants and answers, as the skill writes them}
+
+The skill's sections on invariants\idx{invariant} and on answering goals are the most practical pages in the repository for a person who is writing proofs by hand. The invariants page gives the naming conventions that make a loop's facts findable. A loop is named after its for variable, or the first variable in its condition, and a label names it instead; a loop over a slice or a vector has a name for the list of what the for loop has left, so such loops are the easiest to prove; a loop in total code also needs a measure for a while loop or a loop expression, while a for loop usually does not. A shared reference in an invariant is reached through a now field, while a measure sees the reference itself; a mutable reference has a current value and an entry value. A loop keeps only what its invariant says, so the invariant includes bounds, lengths that stay the same and a changed struct's own invariant. A recursive function in total code needs a size abbreviation, and a generic function takes its generics first.
+
+The answering page is the one a beginner should keep open while the compiler is running. Answer only what the tactic leaves, one goal at a time; a record for the obligations has to fill every field. Facts are named with a path of three parts, the step, the field and the clause, exactly as the output prints them. A goal may use the facts printed above it and no others; a wrong field lists them all. The generated modules have no text in any file, so a reader should not search for them; errors show their names, and a record with a wrong field lists the record's fields. A public lemma with a function's name counts as the function's answer, so lemma names should be chosen apart from function names. After an if or a match joins, split on it, and each arm's facts are reached through the arm. Tactics do no induction, so a fact about a specification is proved as a lemma by cases and a recursive call, and added to the default tactic, above its line and marked public. If a search tactic stops at its own limit, that says nothing of the goal; cut the goal into typed steps, each with just its facts, and give lemmas their arguments.
+
+Those paragraphs are dense, and a reader should not try to memorise them. The point of reading them in the book is to recognise the sentences when they appear in a model's report. A model that says it is copying the printed names is following the skill; a model that says it is trying a field name is not. A model that says it added a lemma to the rule set above the line is following the skill; a model that says it weakened a precondition is following the rule the skill forbids.
+
+\section{The round trip between a person and a model}
+
+The repository's own account of how the two skills are meant to be used is the one the build enforces: the compiler does not care who wrote the file, and a proof either checks or it does not. That fact changes the shape of the working relationship. A person can delegate the writing of proofs without delegating the truth of the specifications, because the specification is a sentence in a logic and the checker will not read a sentence as anything else. The person who writes the specification is the person who decides what is being proved; the model writes the code and the proof; the checker decides whether the proof is a proof of the specification; and a reviewer reads the specification, the axioms and the flags that turn proofs off.
+
+The threat model's section on contracts that mislead is the list of ways that last sentence can go wrong \sref{Threat model}{Rattle, THREAT\_MODEL}. A specification can be true of the code and say something weaker than a reader thinks; a clause can say less than it reads; an axiom can be false while the source reads as true; a flag can turn the proof off. None of these is caught by the checker, because the checker checks the term against the statement. They are caught by a person who reads the statement. That is why the book has a whole chapter on review (Chapter~\ref{ch:26}), and why the skill's rule about not weakening a contract is written as a rule for the model rather than a theorem.
+
+\begin{withai}
+Give the model the Rattle skill and ask it to write the skeleton of a crate that keeps a running maximum of a slice, with a contract for its main function. Then ask it to report, in the skill's own terms, what the two loops need in their invariants and what it expects the tactic to leave. The report is the deliverable; the code is the appendix.
+\end{withai}
+
+\begin{alonebox}
+Read the whole-crate listing and write, in your own words, what the target attribute at the top of the library file does and what the ghost import names. Then write the contract of a function that returns the index of the largest item in a slice. The exercise is the translation from the skill's skeleton to your own problem.
+\end{alonebox}
+
+\begin{takeaway}
+The repository ships two skills, written to a model, and its agents page says to read the matching skill before writing. The skills contain the loop, the crate skeleton, the naming of invariants, the answering of goals and the list of habits that fail, and they are ordinary files that any tool can be given. What they cannot do is make a specification mean what a reader thinks; that is the person's work, and the threat model's list of misleading contracts is the map of it.
+\end{takeaway}
+
+\begin{exercises}
+\item \label{ex:22.1} What is a skill, and what does the repository's agents page say to do before writing code or proofs?
+\item \label{ex:22.2} What does the target attribute at the top of the whole-crate listing do, according to the skill's comment?
+\item \label{ex:22.3} Name two of the naming conventions the skill gives for invariants.
+\item \label{ex:22.4} Why must a lemma added to the default tactic stand above the tactic's line and be public?
+\item \label{ex:22.5} Why does a person still have to read the specification if the checker accepts the proof?
+\end{exercises}

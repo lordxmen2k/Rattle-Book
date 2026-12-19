@@ -1,0 +1,19 @@
+\begin{solution}{ex:08.1}
+Linear types must be consumed exactly once and may not simply go out of scope. A \texttt{Drop} type may go out of scope and the compiler drops it, optionally running its destructor. A \texttt{Copy} type may go out of scope and may be duplicated freely, and has no destructor.
+\end{solution}
+
+\begin{solution}{ex:08.2}
+It must carry \texttt{T: Drop}, because a type parameter is linear by default, so generic code that allows a \texttt{T} to go out of scope has to say that the type permits dropping. A \texttt{Copy} bound would also permit it, but the ordinary fix is the bound that matches the trait.
+\end{solution}
+
+\begin{solution}{ex:08.3}
+The trait's ghost member \texttt{value} gives the natural number that a value of the type stands for in the contract. An implementation supplies it: for a card, the rank. The contract of \texttt{best} then speaks about the larger of the two ghost values, without naming the concrete type.
+\end{solution}
+
+\begin{solution}{ex:08.4}
+\texttt{self.old} is the value of the vector before the call and \texttt{self.new} is its value when the borrow ends. Both are needed because the clause states a relation between them: the new vector is the old one with the argument appended. A clause that mentioned only one could not express the change.
+\end{solution}
+
+\begin{solution}{ex:08.5}
+Putting a linear value in a static, or forming a cycle of reference-counted values, means the value is never dropped. Linearity is satisfied because the value is not used twice, but the memory is never returned. Ruling it out would need a contract about the allocator's ledger or about every value being dropped, which is a different and stronger claim.
+\end{solution}

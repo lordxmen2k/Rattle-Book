@@ -1,0 +1,219 @@
+% =====================================================================
+%  Front matter: half-title, title, copyright, contents, preface, credits,
+%  conventions.
+% =====================================================================
+
+% ---- half title ------------------------------------------------------
+\thispagestyle{empty}
+\vspace*{2.6in}
+{\displayfont\fontsize{30}{34}\selectfont\color{ink}\bookTitle\par}
+\vspace{10pt}
+{\itshape\fontsize{13}{16}\selectfont\color{indigo}\bookSubtitle\par}
+\clearpage
+
+% ---- title page ------------------------------------------------------
+\thispagestyle{empty}
+\vspace*{0.5in}
+{\sffamily\bfseries\fontsize{7.6}{9}\selectfont\addfontfeature{LetterSpace=12}\textcolor{rust}{PROOF BEFORE THE PROOF}\par}
+\vspace{0.42in}
+{\displayfont\fontsize{44}{46}\selectfont\color{ink}\bookTitle\par}
+\vspace{0.16in}
+{\displayfont\fontsize{19}{23}\selectfont\color{indigo}\bookSubtitle\par}
+\vspace{0.30in}
+{\color{rust}\rule{1.9in}{2pt}}\par
+\vspace{0.20in}
+{\itshape\fontsize{12.6}{16.5}\selectfont\color{ink}\bookDeck\par}
+\vfill
+{\sffamily\bfseries\fontsize{10.4}{13}\selectfont\addfontfeature{LetterSpace=5}GERALD ENRIQUE NELSON MC KENZIE\par}
+\vspace{10pt}
+{\sffamily\fontsize{8.6}{11}\selectfont Tico Internet LLC\par \bookYear\par}
+\vspace{8pt}
+{\ttfamily\fontsize{7.8}{10}\selectfont\color{inkdim}DOI \bookDOI\par}
+\clearpage
+
+% ---- copyright -------------------------------------------------------
+\thispagestyle{empty}
+\vspace*{\fill}
+{\small\color{ink}
+\textbf{\bookFullTitle}\par
+\vspace{9pt}
+First edition, \bookYear. Published by \bookPublisher.\par
+\vspace{5pt}
+\copyright\ \bookYear\ \bookPublisher. Licensed under the Apache License,
+Version 2.0.\par
+\vspace{5pt}
+DOI: \bookDOI\par
+\vspace{5pt}
+The complete source of the book, its equations, the snapshot of the Rattle
+repository that it quotes and the programs that check them are published at
+\url{https://\bookRepo}.\par
+\vspace{5pt}
+Typeset in Libertinus Serif, Libertinus Sans and Libertinus Math, with code in
+DejaVu Sans Mono, with XeLaTeX. British spelling is used throughout. Facts are
+current as of \bookFacts.\par
+\vspace{5pt}
+Rattle and AnTT were created at Anthropic by Sujay Jayakar, Ben Driscoll and Rohan Yadav. The Rattle
+repository is Copyright 2026 \snapOwner{} and licensed under the Apache License,
+Version 2.0. This book is an independent work: it is not written, reviewed or
+endorsed by Anthropic.\par
+\vspace{5pt}
+Every code listing in this book is taken, unaltered, from the Rattle repository
+at commit \texttt{\snapCommit}, and each listing prints the path of the file it
+comes from.\par
+\vspace{5pt}
+This book is an introduction to a research preview. It is not advice, and it
+makes no claim that a verified program is fit for any particular purpose.\par
+}
+\clearpage
+
+% ---- contents --------------------------------------------------------
+\tableofcontents
+\clearpage
+
+% ---- preface ---------------------------------------------------------
+\chapter*{To the reader who is writing something}
+\addcontentsline{toc}{chapter}{To the reader who is writing something}
+\markboth{To the reader who is writing something}{}
+
+Most software is tested. A test is a question that somebody thought to ask: if
+the answer is right, the code goes out. The reader who has shipped anything
+knows the feeling that follows, which is that the questions were the ones the
+author could think of. Rattle is a programming language built on the opposite
+promise. A function carries a contract, the compiler turns the contract into
+proof obligations, and a proof checker called AnTT accepts the program only if
+somebody proved that the contract holds for \emph{every} input, not only for
+the inputs that were tried. The proof reaches the bytes of the executable.
+
+Anthropic published Rattle on 17 December 2026 as a research preview: one
+commit, \texttt{\snapCommit}, under the Apache License, with no announcement
+beyond the repository. The language, the proof assistant and a formal model of
+the x86 processor and Linux are in the same place. It was created by
+\snapCreators{} at Anthropic. It is not finished. Its repository says that it is
+not maintained, that it is not accepting contributions, and that it has not been
+security audited; it builds from source in four to six hours on a large machine;
+it targets one operating system on one processor. A book about it has to say
+all of that in the same breath as it says what the language does.
+
+This book is for a reader who has never written a proof and who may never have
+written a program in a language like Rust. It starts at the first line of the
+first program and ends with a project taken to a verified build, alone or with
+an AI partner. It is meant to be read at a desk without a compiler: every
+chapter's example is in the book, and the machine appears only in a box that
+says what you would run. If you have a machine that can build Rattle, the
+boxes are a map; if you do not, the chapters still stand, because the thing
+being taught is how to read a contract and how a proof closes.
+
+Parts I to IV teach, in order: why a proof is wanted, the language you need,
+the contracts that say what correct means, and the loop that closes a proof.
+Part V works the repository's own programs end to end. Part VI is about the
+part that no other manual covers: how to work with a model that writes the
+code and the proofs, what the model is good at, the ways it takes the easy
+way out, and what a person has to review. Part VII is for working alone, for
+a project from its first slice to its last, and for the edge of the claim.
+
+\paragraph{Where the code comes from.} Every listing in this book is taken,
+unaltered, from the Rattle repository at commit \texttt{\snapCommit}, which is
+Copyright 2026 \snapOwner{} and licensed under the Apache License, Version 2.0.
+Each listing is printed under the heading \textsc{from the rattle repository}
+with the path of the file it is a slice of and the line numbers. The build cuts
+each listing from its file and checks that the listing and the file agree, so a
+listing cannot drift from the repository. The book's own repository holds a
+copy of the files quoted, at the same commit, so the check can be run without
+the network.
+
+\paragraph{What is claimed about a program.} The book does not report a run of
+its own. Where it says what a program prints, who panics, or what a proof
+closes, the claim is the repository's, and the chapter names the document or
+the issue that states it. Nothing in the text is a substitute for the build:
+a program is proved when the build exits with zero on your machine.
+
+\paragraph{The model.} The repository ships two Agent Skills and a short file
+that tells an AI agent how to use them. A skill is a folder of instructions
+that a coding model can load before it writes; the Rattle skill states the
+loop, the rules, and the things a model must not do to get a pass. Part VI
+works those instructions as a human would use them, and every chapter carries
+a box \textsc{with the model} for the case where a model is writing, and a box
+\textsc{alone} for the case where you are writing yourself. The two boxes are
+not alternatives to the chapter: they are the chapter, used on a Tuesday
+afternoon.
+
+\paragraph{What the book does not do.} It does not teach Rust, though it
+explains the Rust-like surface of Rattle as it goes. It does not teach the full
+AnTT proof assistant: it teaches the part of AnTT that specs and proofs in a
+small crate need, and says where the primer takes over. It does not promise
+that Rattle will be maintained. It documents a snapshot, dated in the facts
+above, and the last chapter says how to check the snapshot against whatever the
+repository has become.
+
+\clearpage
+
+% ---- credits ---------------------------------------------------------
+\chapter*{The language and the people who made it}
+\addcontentsline{toc}{chapter}{The language and the people who made it}
+\markboth{The language and the people who made it}{}
+
+Rattle is a research preview published by Anthropic on 17 December 2026. The
+repository says that it was created by \snapCreators, and they answered
+questions about it themselves in the release's discussion. The proof assistant
+in the repository, AnTT, and the formal model of x86 processors and Linux come
+with the same release. The code is Copyright 2026 \snapOwner{}, licensed under
+the Apache License, Version 2.0; the notice file in the repository lists the
+work of others that Rattle builds on, from the Rust project through RustBelt
+and Iris to CompCert, MiniRust and the x86-TSO memory model.
+
+None of that work is this book's. What is the book's is the order, the
+examples chosen, the explanations, and the mistakes that remain. The credits
+here are the least the book can do: name the people who made the language, and
+name the company that published it with the licence that allows a book to
+quote it. This book is independent. It was not reviewed or endorsed by
+Anthropic, and where it criticises a limit of the research preview, the
+criticism is the author's.
+
+The repository's own guide says who its reader is: someone who already knows
+Rust. This book is written for the reader who does not. Everything in it that
+is right is the repository's; the fault for what is unclear is the author's.
+
+\clearpage
+
+% ---- conventions -----------------------------------------------------
+\chapter*{Conventions}
+\addcontentsline{toc}{chapter}{Conventions}
+\markboth{Conventions}{}
+
+\paragraph{The two words.} A \emph{contract} is what a function promises: its
+\texttt{requires} clause is what a caller must prove before the call, and its
+\texttt{ensures} clause is what the function promises when it returns. A
+emph{specification} is the vocabulary in which a contract is written: the
+functions and definitions in a crate's \texttt{specs/} folder, in AnTT. The
+book distinguishes the two because a mistake in either is a mistake about what
+correct means, and because the reader reviews the specification while the proof
+checker reviews nothing but the proof.
+
+paragraph{Code.} Listings are set in a monospaced face, each under a heading
+that names the file and the lines it was cut from. The text of a listing is the
+repository's; the line breaks at the end of a long line are the typesetter's,
+and the font's, not the repository's. Where a character is not in the code
+face, a mathematical symbol stands in for it; the substitutions are listed in
+Appendix A.
+
+paragraph{What a box is.} A box headed \textsc{from the snapshot} points at the
+place in the repository or in its discussions that the chapter is working
+from. A box headed \textsc{where it goes wrong} states a mistake that readers
+make. A box headed \textsc{with the model} gives the thing to ask a model for
+this chapter's work and the thing to check before accepting it. A box headed
+\textsc{alone} is the chapter's exercise for a reader working without a model.
+The last box of a chapter, \textsc{what you should be able to say}, is the
+chapter in a few sentences; if you cannot say them, the chapter has not been
+read yet.
+
+paragraph{Spelling and facts.} British spelling is used throughout. Facts are
+current as of \bookFacts{}: the repository at commit \texttt{snapCommit}, the
+issues and discussions as they stood on 18 December 2026. A change after that
+date is not a mistake in the book, but it is not in the book either.
+
+paragraph{Reading paths.} If you have never programmed, read Parts I to IV in
+order. If you know Rust and want the proofs, start at Part III and use Part II
+as the notation. If the project matters more than the language, start at
+Chapter~
+ef{ch:22} and read back: Part VI assumes the contract, not the
+compiler. If you want to build it alone, skip the boxes.
